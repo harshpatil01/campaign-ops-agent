@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Domain logic (brief parsing, validation rules, demo reducer) lives in `src/features/campaign-ops/` as pure functions; UI in `src/components/ops/`. Why: rules stay unit-testable in `src/test/`.
+- All demo state is in-memory in `DemoProvider` (mounted in `__root.tsx`); no server functions, storage or network calls. Why: the app is an explicit client-side simulation.
+- No `Math.random`/`Date.now` in demo data: IDs and timestamps come from the reducer's counters and the fixed `DEMO_DATE`. Why: SSR-safe and deterministic.
+- Status and accent colors use the tokens in `src/styles.css` (`brand*`, `warning*`, `danger-soft`). Why: one palette.
