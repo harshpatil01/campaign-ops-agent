@@ -1,6 +1,6 @@
 // Pure, deterministic brief parsing and validation for the client-side demo.
 
-export const DEMO_DATE = "2026-09-01";
+export const DEMO_DATE = "2026-12-07";
 export const MIN_BUDGET = 1000;
 export const SUPPORTED_FORMATS: readonly string[] = [
   "Display 970x250",
@@ -61,10 +61,6 @@ export function formatMoney(currency: string | null, amount: number | null): str
   return `${currency ?? ""} ${amount.toLocaleString("en-US")}`.trim();
 }
 
-export function briefKey(brief: ExtractedBrief): string {
-  return `${brief.client ?? ""}|${brief.campaign ?? ""}`.toLowerCase();
-}
-
 function parseMoney(text: string): { currency: string | null; amount: number | null } {
   const match = /([A-Za-z]{3})?\s*(\d[\d,]*(?:\.\d+)?)/.exec(text);
   if (!match) return { currency: null, amount: null };
@@ -121,7 +117,7 @@ export function parseBrief(text: string): ExtractedBrief {
 
 export function validateBrief(
   brief: ExtractedBrief,
-  options: { demoDate: string; existingKeys: readonly string[] },
+  options: { demoDate: string },
 ): ValidationCheck[] {
   const checks: ValidationCheck[] = [];
   const add = (id: string, label: string, ok: boolean, pass: string, fail: string) =>
@@ -211,15 +207,6 @@ export function validateBrief(
       : "A placement has no budget",
   );
 
-  const duplicate = options.existingKeys.includes(briefKey(brief));
-  add(
-    "duplicate",
-    "Not already in the booking queue",
-    !duplicate,
-    "No matching client and campaign",
-    "A booking for this client and campaign already exists",
-  );
-
   return checks;
 }
 
@@ -246,23 +233,25 @@ export function briefFields(brief: ExtractedBrief): { label: string; value: stri
   ];
 }
 
+// The one synthetic brief in this demo; the seeded booking is built from it.
 export const VALID_SAMPLE = `Client: Fjord & Field
-Campaign: Winter Cabin Essentials
+Campaign: Winter Layers Launch
 Objective: Awareness
 Market: Nordics
-Flight: 2026-11-02 to 2026-11-29
-Budget: EUR 36,000
+Flight: 2026-12-10 to 2027-01-20
+Budget: EUR 48,000
 Placements:
-- Homepage billboard | Display 970x250 | EUR 18,000
-- Sidebar MPU | Display 300x250 | EUR 8,000
+- Homepage billboard | Display 970x250 | EUR 24,000
+- Category sponsored tiles | Native tile | EUR 14,000
 - Pre-roll video | Video 15s | EUR 10,000`;
 
+// Same brief, deliberately broken: end before start, unsupported format.
 export const INVALID_SAMPLE = `Client: Fjord & Field
-Campaign: Spring Garden Preview
-Objective: Consideration
+Campaign: Winter Layers Launch
+Objective: Awareness
 Market: Nordics
-Flight: 2026-10-20 to 2026-10-05
-Budget: EUR 22,000
+Flight: 2027-01-20 to 2026-12-10
+Budget: EUR 48,000
 Placements:
-- Homepage billboard | Display 970x250 | EUR 12,000
-- Podcast mid-roll | Audio 30s | EUR 10,000`;
+- Homepage billboard | Display 970x250 | EUR 28,000
+- Podcast mid-roll | Audio 30s | EUR 20,000`;

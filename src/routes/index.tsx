@@ -140,7 +140,7 @@ function Overview() {
           <div className="rounded-lg border border-brand/40 bg-brand-soft p-3">
             <p className="text-sm font-semibold text-accent-foreground">Try the demo</p>
             <p className="mt-0.5 text-xs text-accent-foreground/80">
-              Run a sample brief through all four steps in about five seconds.
+              Run a sample brief through all four steps in a few seconds.
             </p>
             <Button asChild size="sm" className="mt-2.5">
               <Link to="/intake">

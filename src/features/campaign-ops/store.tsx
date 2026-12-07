@@ -10,8 +10,8 @@ import {
 
 import {
   DEMO_DATE,
-  briefKey,
   formatDate,
+  VALID_SAMPLE,
   parseBrief,
   validateBrief,
   type ExtractedBrief,
@@ -79,7 +79,7 @@ function seedBooking(
   return {
     id,
     brief,
-    checks: validateBrief(brief, { demoDate: DEMO_DATE, existingKeys: [] }),
+    checks: validateBrief(brief, { demoDate: DEMO_DATE }),
     status,
     receivedAt: stamp(received),
     decidedAt: decided === null ? null : stamp(decided),
@@ -87,79 +87,18 @@ function seedBooking(
   };
 }
 
+// Exactly one seeded booking: the synthetic Fjord & Field brief, pending human review.
 const SEED_BOOKINGS: Booking[] = [
-  seedBooking(
-    "BK-1041",
-    `Client: Fjord & Field
-Campaign: Autumn Trail Collection
-Objective: Awareness
-Market: Nordics
-Flight: 2026-09-14 to 2026-10-11
-Budget: EUR 48,000
-Placements:
-- Homepage billboard | Display 970x250 | EUR 24,000
-- Category sponsored tiles | Native tile | EUR 14,000
-- Pre-roll video | Video 15s | EUR 10,000`,
-    "pending",
-    9 * 60 + 18,
-    null,
-    null,
-  ),
-  seedBooking(
-    "BK-1040",
-    `Client: Kestrel Lane Coffee
-Campaign: Cold Brew Subscription Launch
-Objective: Conversions
-Market: Benelux
-Flight: 2026-09-07 to 2026-09-27
-Budget: EUR 18,500
-Placements:
-- Sidebar MPU | Display 300x250 | EUR 8,500
-- In-feed sponsored tile | Native tile | EUR 10,000`,
-    "approved",
-    8 * 60 + 41,
-    9 * 60 + 5,
-    null,
-  ),
-  seedBooking(
-    "BK-1039",
-    `Client: Marlow & Pine
-Campaign: Home Office Refresh
-Objective: Consideration
-Market: DACH
-Flight: 2026-09-21 to 2026-10-04
-Budget: EUR 12,000
-Placements:
-- Homepage billboard | Display 970x250 | EUR 12,000`,
-    "rejected",
-    8 * 60 + 30,
-    8 * 60 + 52,
-    "Single placement only. Planner to confirm the split.",
-  ),
+  seedBooking("BK-1041", VALID_SAMPLE, "pending", 9 * 60 + 18, null, null),
 ];
 
 const SEED_ACTIVITY: ActivityEntry[] = [
   {
-    id: 3,
+    id: 1,
     time: stamp(9 * 60 + 18),
     kind: "queued",
     title: "BK-1041 queued for review",
-    detail: "Fjord & Field · Autumn Trail Collection · 8 of 8 checks passed",
-  },
-  {
-    id: 2,
-    time: stamp(9 * 60 + 5),
-    kind: "approved",
-    title: "BK-1040 approved",
-    detail: "Kestrel Lane Coffee · Cold Brew Subscription Launch",
-  },
-  {
-    id: 1,
-    time: stamp(8 * 60 + 52),
-    kind: "rejected",
-    title: "BK-1039 rejected",
-    detail:
-      "Marlow & Pine · Home Office Refresh · Note: Single placement only. Planner to confirm the split.",
+    detail: `${label(SEED_BOOKINGS[0]?.brief ?? parseBrief(VALID_SAMPLE))} · 7 of 7 checks passed`,
   },
 ];
 
@@ -168,7 +107,7 @@ export function createInitialState(epoch = 0): DemoState {
     bookings: SEED_BOOKINGS,
     activity: SEED_ACTIVITY,
     nextBookingNumber: 1042,
-    nextActivityId: 4,
+    nextActivityId: 2,
     clockMinutes: 9 * 60 + 30,
     blockedCount: 0,
     epoch,
@@ -261,7 +200,6 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 
 interface DemoApi {
   state: DemoState;
-  existingKeys: string[];
   queueBrief: (brief: ExtractedBrief, checks: ValidationCheck[]) => string;
   recordBlocked: (brief: ExtractedBrief, checks: ValidationCheck[]) => void;
   approve: (id: string) => void;
@@ -296,7 +234,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const value = useMemo<DemoApi>(
     () => ({
       state,
-      existingKeys: state.bookings.map((booking) => briefKey(booking.brief)),
       queueBrief,
       recordBlocked,
       approve,

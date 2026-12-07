@@ -10,7 +10,7 @@ export function IntegrationCard({ className }: { className?: string }) {
         <p className="text-sm font-medium">n8n + Google Sheets</p>
       </div>
       <p className="mt-1.5 flex items-center gap-1.5 text-xs text-warning-strong">
-        <span className="size-1.5 rounded-full bg-warning" aria-hidden />
+        <span className="size-1.5 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden />
         Connection in progress
       </p>
       <p className="mt-1 text-xs text-muted-foreground">

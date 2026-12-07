@@ -10,8 +10,8 @@ import {
 } from "@/features/campaign-ops/brief";
 import { createInitialState, demoReducer } from "@/features/campaign-ops/store";
 
-const failedIds = (text: string, existingKeys: string[] = []) =>
-  validateBrief(parseBrief(text), { demoDate: DEMO_DATE, existingKeys })
+const failedIds = (text: string) =>
+  validateBrief(parseBrief(text), { demoDate: DEMO_DATE })
     .filter((check) => check.status === "fail")
     .map((check) => check.id);
 
@@ -19,8 +19,9 @@ describe("brief validation", () => {
   it("extracts fields from the valid sample and passes every check", () => {
     const brief = parseBrief(VALID_SAMPLE);
     expect(brief.client).toBe("Fjord & Field");
-    expect(brief.startDate).toBe("2026-11-02");
-    expect(brief.budget).toBe(36000);
+    expect(brief.startDate).toBe("2026-12-10");
+    expect(brief.endDate).toBe("2027-01-20");
+    expect(brief.budget).toBe(48000);
     expect(brief.placements).toHaveLength(3);
     expect(failedIds(VALID_SAMPLE)).toEqual([]);
   });
@@ -29,28 +30,30 @@ describe("brief validation", () => {
     expect(failedIds(INVALID_SAMPLE)).toEqual(["date-order", "formats"]);
   });
 
-  it("flags a brief that is already in the queue", () => {
-    expect(failedIds(VALID_SAMPLE, ["fjord & field|winter cabin essentials"])).toEqual([
-      "duplicate",
-    ]);
+  it("uses a demo date before the sample flight starts", () => {
+    expect(DEMO_DATE).toBe("2026-12-07");
   });
 });
 
 describe("demo reducer", () => {
   const run = (text: string) => {
     const brief = parseBrief(text);
-    return { brief, checks: validateBrief(brief, { demoDate: DEMO_DATE, existingKeys: [] }) };
+    return { brief, checks: validateBrief(brief, { demoDate: DEMO_DATE }) };
   };
 
-  it("starts with Fjord & Field pending review", () => {
-    const first = createInitialState().bookings[0];
+  it("starts with exactly one booking: Fjord & Field, pending review", () => {
+    const initial = createInitialState();
+    expect(initial.bookings).toHaveLength(1);
+    expect(initial.activity).toHaveLength(1);
+    const first = initial.bookings[0];
+    expect(first?.brief.campaign).toBe("Winter Layers Launch");
     expect(first?.brief.client).toBe("Fjord & Field");
     expect(first?.status).toBe("pending");
   });
 
   it("queues a valid brief as pending", () => {
     const state = demoReducer(createInitialState(), { type: "queue", ...run(VALID_SAMPLE) });
-    expect(state.bookings).toHaveLength(4);
+    expect(state.bookings).toHaveLength(2);
     expect(state.bookings[0]).toMatchObject({ id: "BK-1042", status: "pending" });
     expect(state.activity[0]?.kind).toBe("queued");
   });
@@ -59,9 +62,9 @@ describe("demo reducer", () => {
     const invalid = run(INVALID_SAMPLE);
     expect(isValid(invalid.checks)).toBe(false);
     const queued = demoReducer(createInitialState(), { type: "queue", ...invalid });
-    expect(queued.bookings).toHaveLength(3);
+    expect(queued.bookings).toHaveLength(1);
     const blocked = demoReducer(createInitialState(), { type: "blocked", ...invalid });
-    expect(blocked.bookings).toHaveLength(3);
+    expect(blocked.bookings).toHaveLength(1);
     expect(blocked.blockedCount).toBe(1);
     expect(blocked.activity[0]?.kind).toBe("blocked");
   });
@@ -82,6 +85,6 @@ describe("demo reducer", () => {
 
     const reset = demoReducer(rejected, { type: "reset" });
     expect(reset.bookings[0]?.status).toBe("pending");
-    expect(reset.activity).toHaveLength(3);
+    expect(reset.activity).toHaveLength(1);
   });
 });

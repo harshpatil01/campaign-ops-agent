@@ -32,7 +32,8 @@ function StepIcon({ state, index }: { state: StepState; index: number }) {
   if (state === "done") return <Check className="size-3.5" aria-hidden />;
   if (state === "current")
     return <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden />;
-  if (state === "waiting") return <Clock className="size-3.5" aria-hidden />;
+  if (state === "waiting")
+    return <Clock className="size-3.5 motion-safe:animate-pulse" aria-hidden />;
   if (state === "failed") return <X className="size-3.5" aria-hidden />;
   if (state === "skipped") return <Minus className="size-3.5" aria-hidden />;
   return <span className="text-xs font-semibold">{index + 1}</span>;

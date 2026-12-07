@@ -59,7 +59,7 @@ const STEPS = [
 ] as const;
 
 function Intake() {
-  const { existingKeys, queueBrief, recordBlocked } = useDemo();
+  const { queueBrief, recordBlocked } = useDemo();
   const [text, setText] = useState(VALID_SAMPLE);
   const [phase, setPhase] = useState<Phase>("idle");
   const [step, setStep] = useState(0);
@@ -88,7 +88,7 @@ function Intake() {
 
   const start = () => {
     const brief = parseBrief(text);
-    setRun({ brief, checks: validateBrief(brief, { demoDate: DEMO_DATE, existingKeys }) });
+    setRun({ brief, checks: validateBrief(brief, { demoDate: DEMO_DATE }) });
     setBookingId(null);
     setStep(0);
     setPhase("running");
