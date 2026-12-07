@@ -14,7 +14,7 @@ export function IntegrationCard({ className }: { className?: string }) {
         Connection in progress
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        Not connected. Every action runs in this browser.
+        Valid briefs are sent to an n8n webhook. Not yet verified end to end.
       </p>
     </div>
   );

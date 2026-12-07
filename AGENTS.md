@@ -31,7 +31,8 @@ use the editor.
 
 ## Project rules
 - Domain logic (brief parsing, validation rules, demo reducer) lives in `src/features/campaign-ops/` as pure functions; UI in `src/components/ops/`. Why: rules stay unit-testable in `src/test/`.
-- All demo state is in-memory in `DemoProvider` (mounted in `__root.tsx`); no server functions, storage or network calls. Why: the app is an explicit client-side simulation.
+- Queue, review and activity state is in-memory in `DemoProvider` (mounted in `__root.tsx`); no storage. Why: review stays an explicit client-side simulation.
+- The only network call is `submitBrief` (`src/lib/n8n-intake.functions.ts`), which re-validates the brief on the server and forwards it to the n8n webhook via `forwardBrief` in `n8n-intake.server.ts`; the webhook token is read from a server secret there and never logged or returned, and results use the `DeliveryResult` union. Why: token stays server-side, and the public endpoint only relays valid briefs.
 - No `Math.random`/`Date.now` in demo data: IDs and timestamps come from the reducer's counters and the fixed `DEMO_DATE`. Why: SSR-safe and deterministic.
 - Status and accent colors use the tokens in `src/styles.css` (`brand*`, `warning*`, `danger-soft`). Why: one palette.
 - Root tokens are the dark ink theme; light surfaces add the `paper` class (in `src/styles.css`), which rescopes the same tokens. Why: no per-component light/dark colour classes.

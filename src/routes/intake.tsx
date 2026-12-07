@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Ban, CheckCircle2, Loader2, Play, Sparkles } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowRight, Ban, CheckCircle2, Loader2, Play, RotateCw, Sparkles, Unplug } from "lucide-react";
 
 import { ChecksList, ExtractedFields } from "@/components/ops/checks";
 import { Panel, SyntheticTag } from "@/components/ops/status";
@@ -19,11 +20,18 @@ import {
   type ExtractedBrief,
   type ValidationCheck,
 } from "@/features/campaign-ops/brief";
+import {
+  DELIVERY_MESSAGE,
+  MAX_BRIEF_LENGTH,
+  type DeliveryFailure,
+  type DeliveryResult,
+} from "@/features/campaign-ops/delivery";
 import { useDemo } from "@/features/campaign-ops/store";
+import { submitBrief } from "@/lib/n8n-intake.functions";
 import { cn } from "@/lib/utils";
 
 const description =
-  "Paste a synthetic campaign brief and watch it get extracted, validated and queued for review. Simulated in the browser.";
+  "Paste a synthetic campaign brief and watch it get extracted, validated, sent to an n8n workflow and queued for review.";
 
 export const Route = createFileRoute("/intake")({
   head: () => ({
@@ -44,8 +52,9 @@ function IntakePage() {
   return <Intake key={state.epoch} />;
 }
 
-type Phase = "idle" | "running" | "queued" | "blocked";
+type Phase = "idle" | "running" | "queued" | "blocked" | "failed";
 interface Run {
+  text: string;
   brief: ExtractedBrief;
   checks: ValidationCheck[];
 }
@@ -55,7 +64,7 @@ const STEPS = [
   { label: "Read brief", running: "Reading brief text", done: "Brief received" },
   { label: "Extract fields", running: "Extracting fields", done: "Fields extracted" },
   { label: "Validate", running: "Running fixed rules", done: "All checks passed" },
-  { label: "Queue for review", running: "Creating review item", done: "Pending review" },
+  { label: "Send and queue", running: "Sending to n8n workflow", done: "Sent, pending review" },
 ] as const;
 
 function Intake() {
@@ -65,31 +74,55 @@ function Intake() {
   const [step, setStep] = useState(0);
   const [run, setRun] = useState<Run | null>(null);
   const [bookingId, setBookingId] = useState<string | null>(null);
+  const [failure, setFailure] = useState<DeliveryFailure | null>(null);
+  const send = useServerFn(submitBrief);
+  // One request per run, even if this effect runs more than once for it.
+  const request = useRef<{ run: Run; result: Promise<DeliveryResult> } | null>(null);
 
   useEffect(() => {
     if (phase !== "running" || !run) return;
+    if (step === 3) {
+      let cancelled = false;
+      if (request.current?.run !== run) {
+        request.current = {
+          run,
+          result: send({ data: { text: run.text } }).catch(
+            (): DeliveryResult => ({ ok: false, reason: "unreachable" }),
+          ),
+        };
+      }
+      void request.current.result.then((result) => {
+        if (cancelled) return;
+        if (result.ok) {
+          setBookingId(queueBrief(run.brief, run.checks));
+          setPhase("queued");
+        } else {
+          setFailure(result.reason);
+          setPhase("failed");
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     const timer = setTimeout(() => {
       if (step < 2) {
         setStep(step + 1);
-      } else if (step === 2) {
-        if (isValid(run.checks)) {
-          setStep(3);
-        } else {
-          recordBlocked(run.brief, run.checks);
-          setPhase("blocked");
-        }
+      } else if (isValid(run.checks)) {
+        setStep(3);
       } else {
-        setBookingId(queueBrief(run.brief, run.checks));
-        setPhase("queued");
+        recordBlocked(run.brief, run.checks);
+        setPhase("blocked");
       }
     }, STEP_MS);
     return () => clearTimeout(timer);
-  }, [phase, step, run, queueBrief, recordBlocked]);
+  }, [phase, step, run, queueBrief, recordBlocked, send]);
 
   const start = () => {
     const brief = parseBrief(text);
-    setRun({ brief, checks: validateBrief(brief, { demoDate: DEMO_DATE }) });
+    setRun({ text, brief, checks: validateBrief(brief, { demoDate: DEMO_DATE }) });
     setBookingId(null);
+    setFailure(null);
     setStep(0);
     setPhase("running");
   };
@@ -104,6 +137,7 @@ function Intake() {
   const stepState = (index: number): StepState => {
     if (phase === "queued") return "done";
     if (phase === "blocked") return index < 2 ? "done" : index === 2 ? "failed" : "skipped";
+    if (phase === "failed") return index < 3 ? "done" : "failed";
     return index < step ? "done" : index === step ? "current" : "upcoming";
   };
   const caption = (index: number): string => {
@@ -111,6 +145,7 @@ function Intake() {
     if (!item) return "";
     const current = stepState(index);
     if (current === "current") return item.running;
+    if (current === "failed" && phase === "failed") return "Not sent, not queued";
     if (current === "failed")
       return `${failed.length} ${failed.length === 1 ? "issue" : "issues"} found`;
     if (current === "skipped") return "Skipped, not queued";
@@ -121,7 +156,7 @@ function Intake() {
 
   const running = phase === "running";
   const showFields = run !== null && (phase !== "running" || step >= 2);
-  const showChecks = run !== null && (phase === "queued" || phase === "blocked" || step >= 3);
+  const showChecks = run !== null && (phase !== "running" || step >= 3);
 
   return (
     <div className="space-y-4">
@@ -169,6 +204,7 @@ function Intake() {
                 onChange={(event) => setText(event.target.value)}
                 disabled={running}
                 rows={12}
+                maxLength={MAX_BRIEF_LENGTH}
                 spellCheck={false}
                 className="resize-y font-mono text-xs leading-relaxed"
               />
@@ -183,11 +219,11 @@ function Intake() {
               ) : (
                 <Play aria-hidden />
               )}
-              {running ? "Running demo workflow" : "Run demo workflow"}
+              {running ? (step === 3 ? "Sending to n8n workflow" : "Running demo workflow") : "Run demo workflow"}
             </Button>
             <p className="text-xs text-muted-foreground">
-              Supported formats: {SUPPORTED_FORMATS.join(", ")}. Demo simulation, nothing is sent
-              anywhere.
+              Supported formats: {SUPPORTED_FORMATS.join(", ")}. A brief that passes every check is
+              sent to the n8n workflow. Review stays in this browser.
             </p>
           </div>
         </Panel>
@@ -200,8 +236,8 @@ function Intake() {
               </span>
               <h2 className="mt-3 text-base font-semibold">Try the demo</h2>
               <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                Run the valid sample to create a pending booking, or the invalid sample to see it
-                blocked.
+                Run the valid sample to send it to the n8n workflow and create a pending booking, or
+                the invalid sample to see it blocked.
               </p>
               <ol className="mx-auto mt-4 grid max-w-md gap-2 text-left text-sm sm:grid-cols-2">
                 {STEPS.map((item, index) => (
@@ -240,7 +276,7 @@ function Intake() {
                   <CheckCircle2 className="size-5 shrink-0 text-brand-strong" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">
-                      {bookingId} added to the queue as Pending review
+                      {bookingId} sent to the n8n workflow and queued as Pending review
                     </p>
                     <p className="text-xs text-muted-foreground">
                       A person still has to approve it.
@@ -268,6 +304,24 @@ function Intake() {
                       <li key={check.id}>{check.detail}</li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {phase === "failed" && failure && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-danger-soft px-4 py-3 motion-safe:animate-in motion-safe:fade-in"
+                >
+                  <Unplug className="size-5 shrink-0 text-destructive" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-destructive">
+                      Not sent. Not added to the queue.
+                    </p>
+                    <p className="text-sm">{DELIVERY_MESSAGE[failure]}</p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={start}>
+                    <RotateCw aria-hidden /> Try again
+                  </Button>
                 </div>
               )}
 
