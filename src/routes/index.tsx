@@ -39,13 +39,13 @@ function Kpi({
   icon: LucideIcon;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-4 py-3">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+    <div className="bg-card px-4 py-4 sm:px-5">
+      <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
         <span>{label}</span>
-        <Icon className="size-4" aria-hidden />
+        <Icon className="size-3.5" aria-hidden />
       </div>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <p className="mt-3 font-display text-5xl leading-none tabular-nums sm:text-6xl">{value}</p>
+      <p className="mt-2 text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -86,18 +86,74 @@ function Overview() {
     : [];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-5">
+      <div className="grid gap-x-8 gap-y-3 pb-2 pt-2 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-end">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Overview</h1>
+          <p className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            <span className="h-px w-8 bg-warning" aria-hidden />
+            Brief to booking · four stages
+          </p>
+          <h1 className="mt-3 font-display text-6xl leading-[0.9] tracking-tight sm:text-7xl lg:text-8xl">
+            Overview
+          </h1>
+        </div>
+        <div className="space-y-3 lg:pb-2">
           <p className="text-sm text-muted-foreground">
             Campaign briefs are extracted, validated by fixed rules, then approved by a person.
           </p>
+          <SyntheticTag />
         </div>
-        <SyntheticTag />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="stage-grid flex flex-col overflow-hidden rounded-lg border border-border bg-card lg:col-span-2">
+          <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 sm:px-5">
+            <h2 className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              {focus ? `Workflow · ${focus.id} ${focus.brief.client ?? ""}` : "Workflow"}
+            </h2>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-brand-strong">
+              <span
+                className="size-1.5 rounded-full bg-brand motion-safe:animate-pulse"
+                aria-hidden
+              />
+              Demo simulation
+            </span>
+          </header>
+          {focus ? (
+            <p className="px-4 pt-6 font-display text-3xl leading-tight sm:px-5 sm:text-4xl">
+              {focus.brief.campaign}
+            </p>
+          ) : null}
+          <div className="flex-1 px-4 pb-6 pt-8 sm:px-5">
+            <WorkflowSteps steps={steps} label="Workflow progress" />
+          </div>
+          {focus ? (
+            <p className="border-t border-border px-4 py-2.5 font-mono text-[11px] text-muted-foreground sm:px-5">
+              {formatDate(focus.brief.startDate)} – {formatDate(focus.brief.endDate)} ·{" "}
+              {formatMoney(focus.brief.currency, focus.brief.budget)} ·{" "}
+              {focus.brief.placements.length} placements
+            </p>
+          ) : null}
+        </section>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto]">
+          <div className="paper flex flex-col justify-between gap-6 rounded-lg bg-warning p-4 sm:p-5">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em]">Try the demo</p>
+              <p className="mt-2 font-display text-3xl leading-[1.05]">
+                Run a sample brief through all four steps.
+              </p>
+            </div>
+            <Button asChild size="sm" className="self-start">
+              <Link to="/intake">
+                <Play aria-hidden /> Start with a brief
+              </Link>
+            </Button>
+          </div>
+          <IntegrationCard />
+        </div>
+      </div>
+
+      <div className="paper grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
         <Kpi
           label="Pending review"
           value={count("pending")}
@@ -117,39 +173,6 @@ function Overview() {
           hint="Never entered the queue"
           icon={Ban}
         />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel
-          title={focus ? `Workflow · ${focus.id} ${focus.brief.client ?? ""}` : "Workflow"}
-          className="flex flex-col lg:col-span-2"
-        >
-          <div className="flex-1 px-4 py-4">
-            <WorkflowSteps steps={steps} label="Workflow progress" />
-          </div>
-          {focus ? (
-            <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{focus.brief.campaign}</span> ·{" "}
-              {formatDate(focus.brief.startDate)} – {formatDate(focus.brief.endDate)} ·{" "}
-              {formatMoney(focus.brief.currency, focus.brief.budget)} ·{" "}
-              {focus.brief.placements.length} placements
-            </p>
-          ) : null}
-        </Panel>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          <div className="rounded-lg border border-brand/40 bg-brand-soft p-3">
-            <p className="text-sm font-semibold text-accent-foreground">Try the demo</p>
-            <p className="mt-0.5 text-xs text-accent-foreground/80">
-              Run a sample brief through all four steps in a few seconds.
-            </p>
-            <Button asChild size="sm" className="mt-2.5">
-              <Link to="/intake">
-                <Play aria-hidden /> Start with a brief
-              </Link>
-            </Button>
-          </div>
-          <IntegrationCard />
-        </div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">

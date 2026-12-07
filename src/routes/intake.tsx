@@ -125,9 +125,9 @@ function Intake() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Brief intake</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-2 pt-2 sm:pt-4">
+        <div className="space-y-2">
+          <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl">Brief intake</h1>
           <p className="text-sm text-muted-foreground">
             Paste a brief. Fields are extracted, checked by fixed rules, then queued for a person to
             approve.
@@ -239,10 +239,10 @@ function Intake() {
                 >
                   <CheckCircle2 className="size-5 shrink-0 text-brand-strong" aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-accent-foreground">
+                    <p className="text-sm font-semibold">
                       {bookingId} added to the queue as Pending review
                     </p>
-                    <p className="text-xs text-accent-foreground/80">
+                    <p className="text-xs text-muted-foreground">
                       A person still has to approve it.
                     </p>
                   </div>

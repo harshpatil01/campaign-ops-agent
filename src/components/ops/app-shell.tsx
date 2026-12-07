@@ -52,7 +52,7 @@ function Logo() {
       <path
         d="m17 20 3 3 5.5-7"
         fill="none"
-        className="stroke-brand"
+        className="stroke-primary-foreground"
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -75,7 +75,9 @@ function AppSidebar({ pathname }: { pathname: string }) {
           {!collapsed && (
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-semibold">Campaign Ops Agent</p>
-              <p className="truncate text-xs text-muted-foreground">Portfolio prototype</p>
+              <p className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                Portfolio prototype
+              </p>
             </div>
           )}
         </div>
@@ -127,10 +129,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen w-full">
         <AppSidebar pathname={pathname} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-sm">
+          <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-sm">
             <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 sm:px-5">
               <SidebarTrigger />
-              <p className="min-w-0 flex-1 truncate text-sm font-semibold" aria-hidden>
+              <p
+                className="min-w-0 flex-1 truncate font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
+                aria-hidden
+              >
                 {title}
               </p>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">

@@ -60,9 +60,11 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-lg border border-border bg-card", className)}>
+    <section className={cn("paper rounded-lg border border-border bg-card", className)}>
       <header className="flex min-h-11 items-center justify-between gap-3 border-b border-border px-4 py-2">
-        <h2 className="truncate text-sm font-semibold">{title}</h2>
+        <h2 className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          {title}
+        </h2>
         {action ? <div className="shrink-0">{action}</div> : null}
       </header>
       {children}

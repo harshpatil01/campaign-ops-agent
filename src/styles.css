@@ -31,6 +31,7 @@
 
 @theme inline {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
@@ -82,89 +83,157 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.972 0.005 245);
-  --foreground: oklch(0.25 0.06 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.25 0.06 262);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.25 0.06 262);
-  --primary: oklch(0.28 0.075 262);
-  --primary-foreground: oklch(0.985 0.003 247);
-  --secondary: oklch(0.955 0.008 245);
-  --secondary-foreground: oklch(0.28 0.075 262);
-  --muted: oklch(0.955 0.008 245);
-  --muted-foreground: oklch(0.5 0.04 258);
-  --accent: oklch(0.95 0.03 178);
-  --accent-foreground: oklch(0.34 0.07 185);
-  --destructive: oklch(0.53 0.2 25);
-  --destructive-foreground: oklch(0.985 0.003 247);
-  --border: oklch(0.91 0.012 250);
-  --input: oklch(0.88 0.014 250);
-  --ring: oklch(0.62 0.11 178);
-  --brand: oklch(0.66 0.115 176);
-  --brand-strong: oklch(0.43 0.085 182);
-  --brand-soft: oklch(0.95 0.035 176);
-  --warning: oklch(0.72 0.14 75);
-  --warning-strong: oklch(0.45 0.1 65);
-  --warning-soft: oklch(0.96 0.045 85);
-  --danger-soft: oklch(0.955 0.03 25);
-  --chart-1: oklch(0.66 0.115 176);
-  --chart-2: oklch(0.28 0.075 262);
-  --chart-3: oklch(0.72 0.14 75);
-  --chart-4: oklch(0.53 0.2 25);
-  --chart-5: oklch(0.5 0.04 258);
-  --sidebar: oklch(0.99 0.003 247);
-  --sidebar-foreground: oklch(0.25 0.06 262);
-  --sidebar-primary: oklch(0.28 0.075 262);
-  --sidebar-primary-foreground: oklch(0.985 0.003 247);
-  --sidebar-accent: oklch(0.95 0.03 178);
-  --sidebar-accent-foreground: oklch(0.3 0.07 200);
-  --sidebar-border: oklch(0.91 0.012 250);
-  --sidebar-ring: oklch(0.62 0.11 178);
+  /* Ink theme: the console's default surface. Light panels opt in with .paper below. */
+  color-scheme: dark;
+  --radius: 0.375rem;
+  --background: oklch(0.17 0.035 265);
+  --foreground: oklch(0.95 0.012 85);
+  --card: oklch(0.212 0.04 265);
+  --card-foreground: oklch(0.95 0.012 85);
+  --popover: oklch(0.212 0.04 265);
+  --popover-foreground: oklch(0.95 0.012 85);
+  --primary: oklch(0.86 0.17 162);
+  --primary-foreground: oklch(0.17 0.035 265);
+  --secondary: oklch(0.26 0.042 265);
+  --secondary-foreground: oklch(0.95 0.012 85);
+  --muted: oklch(0.245 0.04 265);
+  --muted-foreground: oklch(0.76 0.028 262);
+  --accent: oklch(0.27 0.045 265);
+  --accent-foreground: oklch(0.95 0.012 85);
+  --destructive: oklch(0.7 0.19 15);
+  --destructive-foreground: oklch(0.17 0.035 265);
+  --border: oklch(0.95 0.012 85 / 13%);
+  --input: oklch(0.95 0.012 85 / 22%);
+  --ring: oklch(0.86 0.17 162);
+  --brand: oklch(0.86 0.17 162);
+  --brand-strong: oklch(0.89 0.15 162);
+  --brand-soft: oklch(0.86 0.17 162 / 14%);
+  --warning: oklch(0.74 0.17 40);
+  --warning-strong: oklch(0.83 0.12 45);
+  --warning-soft: oklch(0.74 0.17 40 / 16%);
+  --danger-soft: oklch(0.7 0.19 15 / 16%);
+  --chart-1: oklch(0.86 0.17 162);
+  --chart-2: oklch(0.74 0.17 40);
+  --chart-3: oklch(0.95 0.012 85);
+  --chart-4: oklch(0.7 0.19 15);
+  --chart-5: oklch(0.76 0.028 262);
+  --sidebar: oklch(0.145 0.034 265);
+  --sidebar-foreground: oklch(0.95 0.012 85);
+  --sidebar-primary: oklch(0.86 0.17 162);
+  --sidebar-primary-foreground: oklch(0.17 0.035 265);
+  --sidebar-accent: oklch(0.25 0.045 265);
+  --sidebar-accent-foreground: oklch(0.95 0.012 85);
+  --sidebar-border: oklch(0.95 0.012 85 / 10%);
+  --sidebar-ring: oklch(0.86 0.17 162);
 }
 
-.dark {
-  color-scheme: dark;
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
-  --brand: oklch(0.72 0.12 176);
-  --brand-strong: oklch(0.82 0.1 176);
-  --brand-soft: oklch(0.32 0.05 182);
-  --warning: oklch(0.78 0.14 80);
-  --warning-strong: oklch(0.86 0.1 85);
-  --warning-soft: oklch(0.34 0.05 75);
-  --danger-soft: oklch(0.32 0.07 25);
+@layer components {
+  /* Warm pale panel: rescopes the same tokens so everything inside reads dark-on-light. */
+  .paper {
+    color-scheme: light;
+    --background: oklch(0.955 0.014 85);
+    --foreground: oklch(0.2 0.045 265);
+    --card: oklch(0.975 0.011 85);
+    --card-foreground: oklch(0.2 0.045 265);
+    --popover: oklch(0.975 0.011 85);
+    --popover-foreground: oklch(0.2 0.045 265);
+    --primary: oklch(0.2 0.045 265);
+    --primary-foreground: oklch(0.96 0.012 85);
+    --secondary: oklch(0.925 0.016 85);
+    --secondary-foreground: oklch(0.2 0.045 265);
+    --muted: oklch(0.925 0.016 85);
+    --muted-foreground: oklch(0.44 0.035 265);
+    --accent: oklch(0.925 0.02 85);
+    --accent-foreground: oklch(0.2 0.045 265);
+    --destructive: oklch(0.5 0.2 20);
+    --destructive-foreground: oklch(0.975 0.011 85);
+    --border: oklch(0.2 0.045 265 / 14%);
+    --input: oklch(0.2 0.045 265 / 26%);
+    --ring: oklch(0.5 0.12 165);
+    --brand: oklch(0.62 0.14 165);
+    --brand-strong: oklch(0.38 0.09 168);
+    --brand-soft: oklch(0.91 0.065 162);
+    --warning: oklch(0.7 0.17 40);
+    --warning-strong: oklch(0.44 0.13 38);
+    --warning-soft: oklch(0.925 0.05 50);
+    --danger-soft: oklch(0.93 0.04 20);
+    color: var(--foreground);
+  }
+}
+
+@keyframes signal-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 1;
+  }
+  25% {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+  25.01%,
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes node-react {
+  0%,
+  30%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  9% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 5px color-mix(in oklab, currentColor 22%, transparent);
+  }
+}
+
+@keyframes approval-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  75%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* Workflow signal: one blip crosses the four stages in turn (--i = stage index). */
+@utility signal-sweep {
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, currentColor 55%, transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: signal-sweep 5.6s linear infinite;
+    animation-delay: calc(var(--i, 0) * 1.4s);
+  }
+}
+
+@utility node-react {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: node-react 5.6s ease-out infinite;
+    animation-delay: calc(var(--i, 0) * 1.4s);
+  }
+}
+
+@utility approval-pulse {
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: approval-pulse 2.4s ease-out infinite;
+  }
+}
+
+/* Faint broadcast grid behind the workflow stage. */
+@utility stage-grid {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--brand) 9%, transparent), transparent 60%);
+  background-size:
+    25% 100%,
+    100% 100%;
 }
 
 @layer base {

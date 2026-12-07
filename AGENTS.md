@@ -34,3 +34,5 @@ use the editor.
 - All demo state is in-memory in `DemoProvider` (mounted in `__root.tsx`); no server functions, storage or network calls. Why: the app is an explicit client-side simulation.
 - No `Math.random`/`Date.now` in demo data: IDs and timestamps come from the reducer's counters and the fixed `DEMO_DATE`. Why: SSR-safe and deterministic.
 - Status and accent colors use the tokens in `src/styles.css` (`brand*`, `warning*`, `danger-soft`). Why: one palette.
+- Root tokens are the dark ink theme; light surfaces add the `paper` class (in `src/styles.css`), which rescopes the same tokens. Why: no per-component light/dark colour classes.
+- Workflow motion uses the `signal-sweep`, `node-react` and `approval-pulse` utilities, which only animate under `prefers-reduced-motion: no-preference`. Why: one place to keep motion accessible.

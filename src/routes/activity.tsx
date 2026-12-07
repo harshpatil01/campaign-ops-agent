@@ -26,9 +26,9 @@ function ActivityPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Activity</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-2 pt-2 sm:pt-4">
+        <div className="space-y-2">
+          <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl">Activity</h1>
           <p className="text-sm text-muted-foreground">
             Workflow events and review decisions from this demo session, newest first.
           </p>

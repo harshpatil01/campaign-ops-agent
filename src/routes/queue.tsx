@@ -27,9 +27,9 @@ function QueuePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Booking queue</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-2 pt-2 sm:pt-4">
+        <div className="space-y-2">
+          <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl">Booking queue</h1>
           <p className="text-sm text-muted-foreground">
             Only briefs that pass every check appear here. Open a row to approve or reject.
           </p>

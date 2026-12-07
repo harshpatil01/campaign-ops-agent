@@ -111,7 +111,7 @@ export function BookingDrawer({
 
   return (
     <Sheet open={booking !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl">
+      <SheetContent side="right" className="paper w-full gap-0 overflow-y-auto p-0 sm:max-w-xl">
         {booking ? (
           <>
             <SheetHeader className="space-y-2 border-b border-border px-5 py-4 text-left">
@@ -120,7 +120,7 @@ export function BookingDrawer({
                 <StatusBadge status={booking.status} />
                 <SyntheticTag />
               </div>
-              <SheetTitle className="text-lg">{booking.brief.campaign}</SheetTitle>
+              <SheetTitle className="font-display text-3xl font-normal leading-tight">{booking.brief.campaign}</SheetTitle>
               <SheetDescription>
                 {booking.brief.client} · received {booking.receivedAt} · demo simulation
               </SheetDescription>
