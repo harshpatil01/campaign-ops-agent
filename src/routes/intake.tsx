@@ -19,6 +19,7 @@ import { ChecksList, ExtractedFields } from "@/components/ops/checks";
 import { Panel, SyntheticTag } from "@/components/ops/status";
 import { WorkflowSteps, type StepState } from "@/components/ops/workflow-steps";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -37,6 +38,8 @@ import { VALID_FORM, marketMissing, serializeBrief, type BriefForm } from "@/fea
 import {
   DELIVERY_MESSAGE,
   MAX_BRIEF_LENGTH,
+  PUBLIC_LOG_URL,
+  type DeliveryAccepted,
   type DeliveryFailure,
   type DeliveryResult,
 } from "@/features/campaign-ops/delivery";
@@ -45,7 +48,7 @@ import { submitBrief } from "@/lib/n8n-intake.functions";
 import { cn } from "@/lib/utils";
 
 const description =
-  "Fill in or paste a synthetic campaign brief and watch it get extracted, validated, sent to n8n for manual review in the owner’s private Google Sheet.";
+  "Fill in or paste a synthetic campaign brief and watch it get extracted, validated and sent to n8n, with an opt-in public demo log and owner-only review.";
 
 export const Route = createFileRoute("/intake")({
   head: () => ({
@@ -75,8 +78,6 @@ interface Run {
 }
 
 const STEP_MS = 750;
-const SYNTHETIC_PROOF_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdP2dMOjvN_sy0PjnTJLfGGOKOU8rGvHQ0zohODIT5nLy-YiyrfcTrOYLXxDOpaxXhOisCHQY2ROiV/pubhtml?gid=0&single=true";
 const STEPS = [
   { label: "Read brief", running: "Reading brief text", done: "Brief received" },
   { label: "Extract fields", running: "Extracting fields", done: "Fields extracted" },
@@ -93,6 +94,8 @@ function Intake() {
   const [step, setStep] = useState(0);
   const [run, setRun] = useState<Run | null>(null);
   const [failure, setFailure] = useState<DeliveryFailure | null>(null);
+  const [accepted, setAccepted] = useState<DeliveryAccepted | null>(null);
+  const [consent, setConsent] = useState(false);
   const send = useServerFn(submitBrief);
   // One request per run, even if this effect runs more than once for it.
   const request = useRef<{ run: Run; result: Promise<DeliveryResult> } | null>(null);
@@ -104,7 +107,8 @@ function Intake() {
       if (request.current?.run !== run) {
         request.current = {
           run,
-          result: send({ data: { text: run.text } }).catch(
+          // Runs only start with consent checked, so the flag is always true here.
+          result: send({ data: { text: run.text, publicLogConsent: true } }).catch(
             (): DeliveryResult => ({ ok: false, reason: "unreachable" }),
           ),
         };
@@ -112,6 +116,7 @@ function Intake() {
       void request.current.result.then((result) => {
         if (cancelled) return;
         if (result.ok) {
+          setAccepted(result);
           setPhase("submitted");
         } else {
           setFailure(result.reason);
@@ -136,6 +141,11 @@ function Intake() {
   }, [phase, step, run, recordBlocked, send]);
 
   const start = () => {
+    // Rule: no run, and so no request, without the public demo log consent.
+    if (!consent) {
+      document.getElementById("public-log-consent")?.focus();
+      return;
+    }
     // "Other" without a custom market never runs: send the visitor back to that field.
     if (mode === "guided" && marketMissing(form)) {
       document.getElementById("brief-market-other")?.focus();
@@ -146,6 +156,7 @@ function Intake() {
     const brief = parseBrief(source);
     setRun({ text: source, brief, checks: validateBrief(brief, { demoDate: DEMO_DATE }) });
     setFailure(null);
+    setAccepted(null);
     setStep(0);
     setPhase("running");
   };
@@ -281,10 +292,28 @@ function Intake() {
               </div>
             )}
 
+            <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/50 px-3 py-2.5">
+              <Checkbox
+                id="public-log-consent"
+                checked={consent}
+                onCheckedChange={(value) => setConsent(value === true)}
+                disabled={running}
+                aria-required
+                className="mt-0.5"
+              />
+              <Label htmlFor="public-log-consent" className="text-xs font-normal leading-relaxed">
+                <span>
+                  I confirm this brief uses only fictional data, and I understand the accepted
+                  booking details will be visible in the public demo log.{" "}
+                  <span className="text-muted-foreground">(required)</span>
+                </span>
+              </Label>
+            </div>
+
             <Button
               type="submit"
               size="lg"
-              disabled={running || (mode === "paste" && text.trim() === "")}
+              disabled={running || !consent || (mode === "paste" && text.trim() === "")}
               className="w-full"
             >
               {running ? (
@@ -298,8 +327,8 @@ function Intake() {
               {mode === "guided"
                 ? "The form is sent as the same labeled brief text used in Paste a brief."
                 : `Formats: ${FORMAT_FAMILIES.join(", ")} variants from the guided form's list.`}{" "}
-              Valid briefs go to n8n for a Google Sheets append. Approval stays manual in the
-              sheet; decisions are not synced back.
+              Valid briefs go to n8n for the public demo log and the owner’s private review
+              sheet. Approval stays manual there; decisions are not synced back.
             </p>
           </form>
         </Panel>
@@ -343,33 +372,44 @@ function Intake() {
                 </div>
               </Panel>
 
-              {phase === "submitted" && run && (
+              {phase === "submitted" && run && accepted && (
                 <div
                   role="status"
                   className="flex items-start gap-3 rounded-lg border border-brand/40 bg-brand-soft px-4 py-3 motion-safe:animate-in motion-safe:fade-in"
                 >
                   <CheckCircle2 className="size-5 shrink-0 text-brand-strong" aria-hidden />
                   <div className="min-w-0 space-y-1">
-                    <p className="text-sm font-semibold">Submission accepted</p>
-                    <p className="text-sm">{run.brief.campaign} · {formatMoney(run.brief.currency, run.brief.budget)}</p>
-                    <p className="text-xs text-brand-strong">All validation checks passed · Sent to n8n</p>
-                    <p className="text-sm text-muted-foreground">
-                      Submitted for your review. In this portfolio demo, review happens in the owner’s private Google Sheet.
+                    <p className="text-sm font-semibold">
+                      {accepted.publicLog ? "Added to the public demo log" : "Submission accepted"}
                     </p>
-                    <div className="space-y-1 pt-1.5">
-                      <a
-                        href={SYNTHETIC_PROOF_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xs text-sm font-medium text-brand-strong underline underline-offset-4 hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        View synthetic booking example
-                        <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-                      </a>
-                      <p className="text-xs text-muted-foreground">
-                        Fixed synthetic example only, not your submitted row — your actual valid submission remains in the owner’s private review sheet.
+                    <p className="text-sm">{run.brief.campaign} · {formatMoney(run.brief.currency, run.brief.budget)}</p>
+                    {accepted.submissionId && (
+                      <p className="text-sm">
+                        Submission ID{" "}
+                        <span className="font-mono font-medium">{accepted.submissionId}</span>
                       </p>
-                    </div>
+                    )}
+                    <p className="text-xs text-brand-strong">All validation checks passed · Sent to n8n</p>
+                    {accepted.publicLog ? (
+                      <>
+                        <p className="text-sm text-muted-foreground">
+                          It is the newest row at the bottom of the log. Review stays with the owner in a private sheet.
+                        </p>
+                        <a
+                          href={PUBLIC_LOG_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xs pt-1.5 text-sm font-medium text-brand-strong underline underline-offset-4 hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          Open public campaign log
+                          <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+                        </a>
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        The workflow accepted the brief but did not confirm a public demo log entry. Review stays with the owner in a private sheet.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}

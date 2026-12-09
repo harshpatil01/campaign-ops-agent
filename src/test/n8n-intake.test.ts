@@ -10,9 +10,9 @@ const fetchReturning = (status: number) =>
 describe("n8n intake proxy", () => {
   it("forwards a valid brief to the webhook with the token header", async () => {
     const fetchImpl = fetchReturning(200);
-    const result = await forwardBrief(VALID_SAMPLE, { token: TOKEN, fetchImpl });
+    const result = await forwardBrief(VALID_SAMPLE, { token: TOKEN, publicLogConsent: true, fetchImpl });
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, submissionId: null, publicLog: false });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const [url, init] = fetchImpl.mock.calls[0] ?? [];
     expect(url).toBe(N8N_INTAKE_URL);
@@ -20,13 +20,14 @@ describe("n8n intake proxy", () => {
     expect(new Headers(init?.headers).get(N8N_AUTH_HEADER)).toBe(TOKEN);
     expect(JSON.parse(String(init?.body))).toMatchObject({
       synthetic: true,
+      publicLogConsent: true,
       brief: { client: "Fjord & Field", campaign: "Winter Layers Launch" },
     });
   });
 
   it("never forwards a brief that fails validation", async () => {
     const fetchImpl = fetchReturning(200);
-    const result = await forwardBrief(INVALID_SAMPLE, { token: TOKEN, fetchImpl });
+    const result = await forwardBrief(INVALID_SAMPLE, { token: TOKEN, publicLogConsent: true, fetchImpl });
 
     expect(result).toEqual({ ok: false, reason: "invalid" });
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -34,16 +35,17 @@ describe("n8n intake proxy", () => {
 
   it("sends nothing when the token secret is missing", async () => {
     const fetchImpl = fetchReturning(200);
-    const result = await forwardBrief(VALID_SAMPLE, { token: undefined, fetchImpl });
+    const result = await forwardBrief(VALID_SAMPLE, { token: undefined, publicLogConsent: true, fetchImpl });
 
     expect(result).toEqual({ ok: false, reason: "not_configured" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("returns a safe result without the token when the webhook refuses or fails", async () => {
-    const refused = await forwardBrief(VALID_SAMPLE, { token: TOKEN, fetchImpl: fetchReturning(403) });
+    const refused = await forwardBrief(VALID_SAMPLE, { token: TOKEN, publicLogConsent: true, fetchImpl: fetchReturning(403) });
     const down = await forwardBrief(VALID_SAMPLE, {
       token: TOKEN,
+      publicLogConsent: true,
       fetchImpl: vi.fn<typeof fetch>(async () => {
         throw new Error(`boom ${TOKEN}`);
       }),
@@ -52,5 +54,38 @@ describe("n8n intake proxy", () => {
     expect(refused).toEqual({ ok: false, reason: "rejected" });
     expect(down).toEqual({ ok: false, reason: "unreachable" });
     expect(JSON.stringify([refused, down])).not.toContain(TOKEN);
+  });
+
+  it("sends nothing without public demo log consent", async () => {
+    const fetchImpl = fetchReturning(200);
+    const result = await forwardBrief(VALID_SAMPLE, { token: TOKEN, publicLogConsent: false, fetchImpl });
+
+    expect(result).toEqual({ ok: false, reason: "consent_required" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("claims the public log only when the workflow response confirms it", async () => {
+    const reply = (body: unknown) =>
+      forwardBrief(VALID_SAMPLE, {
+        token: TOKEN,
+        publicLogConsent: true,
+        fetchImpl: vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status: 200 })),
+      });
+
+    expect(await reply({ submissionId: "SUB-0007", publicLogAppended: true })).toEqual({
+      ok: true,
+      submissionId: "SUB-0007",
+      publicLog: true,
+    });
+    expect(await reply({ submissionId: "SUB-0008", publicLogAppended: "true" })).toEqual({
+      ok: true,
+      submissionId: "SUB-0008",
+      publicLog: false,
+    });
+    expect(await reply({ submissionId: "<b>https://private.example/edit</b>" })).toEqual({
+      ok: true,
+      submissionId: null,
+      publicLog: false,
+    });
   });
 });

@@ -8,13 +8,21 @@ const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => send }));
 vi.mock("@/lib/n8n-intake.functions", () => ({ submitBrief: vi.fn() }));
 
-const PROOF_URL =
+const LOG_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdP2dMOjvN_sy0PjnTJLfGGOKOU8rGvHQ0zohODIT5nLy-YiyrfcTrOYLXxDOpaxXhOisCHQY2ROiV/pubhtml?gid=0&single=true";
 
 function SampleState() {
   const { state } = useDemo();
   return <output data-testid="sample-state">{JSON.stringify(state)}</output>;
 }
+
+const LINK = { name: "Open public campaign log" };
+const consent = () => fireEvent.click(screen.getByRole("checkbox", { name: /public demo log/ }));
+const runSteps = async () => {
+  for (let step = 0; step < 3; step += 1) {
+    await act(async () => { await vi.advanceTimersByTimeAsync(750); });
+  }
+};
 
 afterEach(() => {
   cleanup();
@@ -24,7 +32,7 @@ afterEach(() => {
 
 it("keeps the single sample booking separate after an accepted intake submission", async () => {
   vi.useFakeTimers();
-  send.mockResolvedValue({ ok: true });
+  send.mockResolvedValue({ ok: true, submissionId: "SUB-0007", publicLog: true });
   const IntakePage = Route.options.component;
   if (!IntakePage) throw new Error("Intake page is missing");
   const { container } = render(
@@ -32,24 +40,33 @@ it("keeps the single sample booking separate after an accepted intake submission
   );
   const form = container.querySelector("form");
   if (!form) throw new Error("Intake form is missing");
+  // Rule: nothing runs or is sent until the consent box is ticked.
+  expect(screen.getByRole("button", { name: "Run demo workflow" })).toBeDisabled();
   fireEvent.submit(form);
-  for (let step = 0; step < 3; step += 1) {
-    await act(async () => { await vi.advanceTimersByTimeAsync(750); });
-  }
+  await runSteps();
+  expect(send).not.toHaveBeenCalled();
+
+  consent();
+  fireEvent.submit(form);
+  await runSteps();
   expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]?.[0]?.data.publicLogConsent).toBe(true);
   expect(send.mock.calls[0]?.[0]?.data.text).toContain("Campaign: Winter Layers Launch");
   const state = JSON.parse(screen.getByTestId("sample-state").textContent ?? "{}");
   expect(state.bookings).toHaveLength(1);
   expect(state.bookings[0]).toMatchObject({ id: "BK-1041", status: "pending" });
   expect(state.activity).toHaveLength(1);
 
-  const proofLink = screen.getByRole("link", { name: "View synthetic booking example" });
-  expect(proofLink).toHaveAttribute("href", PROOF_URL);
+  expect(screen.getByText("Added to the public demo log")).toBeInTheDocument();
+  expect(screen.getByText("SUB-0007")).toBeInTheDocument();
+  expect(screen.getByText(/Winter Layers Launch · EUR 48,000/)).toBeInTheDocument();
+  const proofLink = screen.getByRole("link", LINK);
+  expect(proofLink).toHaveAttribute("href", LOG_URL);
   expect(proofLink).toHaveAttribute("target", "_blank");
   expect(proofLink).toHaveAttribute("rel", "noopener noreferrer");
 });
 
-it("does not show the synthetic proof link on blocked or failed submissions", async () => {
+it("never shows blocked or failed submissions as added to the public log", async () => {
   vi.useFakeTimers();
   send.mockResolvedValue({ ok: false, reason: "unreachable" });
   const IntakePage = Route.options.component;
@@ -61,19 +78,34 @@ it("does not show the synthetic proof link on blocked or failed submissions", as
   // Failed delivery path
   const form = container.querySelector("form");
   if (!form) throw new Error("Intake form is missing");
+  consent();
   fireEvent.submit(form);
-  for (let step = 0; step < 3; step += 1) {
-    await act(async () => { await vi.advanceTimersByTimeAsync(750); });
-  }
+  await runSteps();
   expect(screen.getByText("Not submitted.")).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "View synthetic booking example" })).toBeNull();
+  expect(screen.queryByText("Added to the public demo log")).toBeNull();
+  expect(screen.queryByRole("link", LINK)).toBeNull();
 
   // Blocked validation path
   fireEvent.click(screen.getByRole("button", { name: "Invalid sample" }));
   fireEvent.submit(form);
-  for (let step = 0; step < 3; step += 1) {
-    await act(async () => { await vi.advanceTimersByTimeAsync(750); });
-  }
+  await runSteps();
+  expect(screen.queryByText("Added to the public demo log")).toBeNull();
   expect(screen.getByText("Blocked at validation. Not submitted.")).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "View synthetic booking example" })).toBeNull();
+  expect(screen.queryByRole("link", LINK)).toBeNull();
+});
+
+it("does not claim the public log when the workflow response does not confirm it", async () => {
+  vi.useFakeTimers();
+  send.mockResolvedValue({ ok: true, submissionId: null, publicLog: false });
+  const IntakePage = Route.options.component;
+  if (!IntakePage) throw new Error("Intake page is missing");
+  const { container } = render(<DemoProvider><IntakePage /></DemoProvider>);
+  const form = container.querySelector("form");
+  if (!form) throw new Error("Intake form is missing");
+  consent();
+  fireEvent.submit(form);
+  await runSteps();
+  expect(screen.getByText("Submission accepted", { selector: "p.font-semibold" })).toBeInTheDocument();
+  expect(screen.queryByText("Added to the public demo log")).toBeNull();
+  expect(screen.queryByRole("link", LINK)).toBeNull();
 });

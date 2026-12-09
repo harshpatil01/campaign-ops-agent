@@ -40,3 +40,5 @@ use the editor.
 - The guided intake form (`brief-form.ts`) never talks to the server in its own shape: `serializeBrief` turns it into the labeled brief text that `parseBrief` and the n8n workflow read, and its format dropdown lists `SUPPORTED_FORMATS`. Why: one webhook contract and one source of validation rules.
 
 - Intake success displays only accepted delivery and current brief fields; it never adds a booking to DemoProvider. Why: the sample review queue must remain separate from real submissions and private Sheets review.
+
+- `forwardBrief` forwards nothing without `publicLogConsent`, and the UI claims a public demo log entry only when the workflow response has `publicLogAppended: true` (ID from `submissionId`). Why: consent is enforced server-side and success is never assumed.
