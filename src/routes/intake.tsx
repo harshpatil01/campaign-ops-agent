@@ -5,17 +5,20 @@ import {
   Ban,
   CheckCircle2,
   ClipboardPaste,
+  Compass,
   ExternalLink,
   ListChecks,
   Loader2,
   Play,
   RotateCw,
+  Send,
   Sparkles,
   Unplug,
 } from "lucide-react";
 
 import { BriefFormFields } from "@/components/ops/brief-form";
 import { ChecksList, ExtractedFields } from "@/components/ops/checks";
+import { SampleWalkthrough } from "@/components/ops/sample-walkthrough";
 import { Panel, SyntheticTag } from "@/components/ops/status";
 import { WorkflowSteps, type StepState } from "@/components/ops/workflow-steps";
 import { Button } from "@/components/ui/button";
@@ -70,6 +73,8 @@ function IntakePage() {
 }
 
 type Mode = "guided" | "paste";
+// "sample" is the offline walkthrough: it never reaches the send step below.
+type Channel = "live" | "sample";
 type Phase = "idle" | "running" | "submitted" | "blocked" | "failed";
 interface Run {
   text: string;
@@ -87,6 +92,7 @@ const STEPS = [
 
 function Intake() {
   const { recordBlocked } = useDemo();
+  const [channel, setChannel] = useState<Channel>("live");
   const [mode, setMode] = useState<Mode>("guided");
   const [form, setForm] = useState<BriefForm>(VALID_FORM);
   const [text, setText] = useState(VALID_SAMPLE);
@@ -213,6 +219,44 @@ function Intake() {
         <SyntheticTag />
       </div>
 
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div
+          role="group"
+          aria-label="Demo path"
+          className="inline-flex rounded-md border border-border bg-card p-0.5"
+        >
+          {[
+            { id: "live" as const, name: "Live workflow", icon: Send },
+            { id: "sample" as const, name: "Explore sample", icon: Compass },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              disabled={running}
+              aria-pressed={channel === item.id}
+              onClick={() => setChannel(item.id)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                channel === item.id
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <item.icon className="size-4" aria-hidden />
+              {item.name}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {channel === "live"
+            ? "Sends a valid brief to n8n. Needs your consent."
+            : "Offline walkthrough of the sample. Nothing is sent."}
+        </p>
+      </div>
+
+      {channel === "sample" ? (
+        <SampleWalkthrough onGoLive={() => setChannel("live")} />
+      ) : (
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
         <Panel title="Synthetic brief">
           <form
@@ -475,6 +519,7 @@ function Intake() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }
