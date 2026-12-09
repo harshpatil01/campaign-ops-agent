@@ -38,11 +38,11 @@ function Review({ booking }: { booking: Booking }) {
     return (
       <div className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm">
         <p className="font-medium">
-          {booking.status === "approved" ? "Approved" : "Rejected"} · {booking.decidedAt}
+          {booking.status === "approved" ? "Demo approved" : "Demo rejected"} · {booking.decidedAt}
         </p>
         <p className="mt-0.5 text-muted-foreground">
           {booking.status === "approved"
-            ? "Reviewer sign-off recorded in this demo session."
+            ? "Simulated approval recorded in this browser only."
             : booking.reviewNote
               ? `Review note: ${booking.reviewNote}`
               : "No review note."}
@@ -58,7 +58,7 @@ function Review({ booking }: { booking: Booking }) {
         onSubmit={(event) => {
           event.preventDefault();
           reject(booking.id, note);
-          toast(`${booking.id} rejected`);
+          toast(`${booking.id} demo rejection simulated`);
         }}
       >
         <Label htmlFor="review-note">Review note (optional)</Label>
@@ -72,7 +72,7 @@ function Review({ booking }: { booking: Booking }) {
         />
         <div className="flex gap-2">
           <Button type="submit" variant="destructive" size="sm">
-            Confirm rejection
+            Simulate reject
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setRejecting(false)}>
             Cancel
@@ -87,13 +87,13 @@ function Review({ booking }: { booking: Booking }) {
       <Button
         onClick={() => {
           approve(booking.id);
-          toast(`${booking.id} approved`);
+          toast(`${booking.id} demo approval simulated`);
         }}
       >
-        <Check aria-hidden /> Approve booking
+        <Check aria-hidden /> Simulate approve
       </Button>
       <Button variant="outline" onClick={() => setRejecting(true)}>
-        <X aria-hidden /> Reject
+        <X aria-hidden /> Simulate reject
       </Button>
     </div>
   );
@@ -191,7 +191,7 @@ export function BookingDrawer({
             <div className="sticky bottom-0 border-t border-border bg-card px-5 py-4">
               <Review key={booking.id} booking={booking} />
               <p className="mt-2 text-xs text-muted-foreground">
-                Human approval step. Decisions update this browser session only.
+                Sample review only. These actions do not read or update Google Sheets.
               </p>
             </div>
           </>

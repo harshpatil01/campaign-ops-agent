@@ -35,7 +35,7 @@ import { IntegrationCard } from "./integration-card";
 const NAV = [
   { title: "Overview", to: "/", icon: LayoutDashboard },
   { title: "Brief intake", to: "/intake", icon: FileText },
-  { title: "Booking queue", to: "/queue", icon: ListChecks },
+  { title: "Demo review queue", to: "/queue", icon: ListChecks },
   { title: "Activity", to: "/activity", icon: Activity },
 ] as const;
 
@@ -96,7 +96,7 @@ function AppSidebar({ pathname }: { pathname: string }) {
                     </Link>
                   </SidebarMenuButton>
                   {item.to === "/queue" && pending > 0 ? (
-                    <SidebarMenuBadge aria-label={`${pending} pending review`}>
+                    <SidebarMenuBadge aria-label={`${pending} pending demo review`}>
                       {pending}
                     </SidebarMenuBadge>
                   ) : null}

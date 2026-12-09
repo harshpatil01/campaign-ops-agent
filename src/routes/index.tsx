@@ -70,16 +70,16 @@ function Overview() {
           state: "done",
         },
         focus.status === "pending"
-          ? { label: "Human approval", caption: "Waiting for reviewer", state: "waiting" }
+          ? { label: "Demo review", caption: "Waiting for simulated review", state: "waiting" }
           : focus.status === "approved"
             ? {
-                label: "Human approval",
-                caption: `Approved ${focus.decidedAt ?? ""}`,
+                label: "Demo review",
+                caption: `Demo approved ${focus.decidedAt ?? ""}`,
                 state: "done",
               }
             : {
-                label: "Human approval",
-                caption: `Rejected ${focus.decidedAt ?? ""}`,
+                label: "Demo review",
+                caption: `Demo rejected ${focus.decidedAt ?? ""}`,
                 state: "failed",
               },
       ]
@@ -99,7 +99,7 @@ function Overview() {
         </div>
         <div className="space-y-3 lg:pb-2">
           <p className="text-sm text-muted-foreground">
-            Campaign briefs are extracted, validated by fixed rules, then approved by a person.
+            Start with Guided intake to validate and submit a synthetic brief. Review in this console is a separate simulation.
           </p>
           <SyntheticTag />
         </div>
@@ -140,7 +140,7 @@ function Overview() {
             <div>
               <p className="font-mono text-[10px] uppercase tracking-[0.14em]">Try the demo</p>
               <p className="mt-2 font-display text-3xl leading-[1.05]">
-                Run a sample brief through all four steps.
+                Inspect a brief. Validate. Submit.
               </p>
             </div>
             <Button asChild size="sm" className="self-start">
@@ -155,29 +155,29 @@ function Overview() {
 
       <div className="paper grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
         <Kpi
-          label="Pending review"
+          label="Demo pending"
           value={count("pending")}
-          hint="Awaiting human approval"
+          hint="Sample review only"
           icon={Clock}
         />
         <Kpi
-          label="Approved"
+          label="Demo approved"
           value={count("approved")}
-          hint="Signed off this session"
+          hint="Simulated this session"
           icon={CheckCircle2}
         />
-        <Kpi label="Rejected" value={count("rejected")} hint="Returned to planner" icon={XCircle} />
+        <Kpi label="Demo rejected" value={count("rejected")} hint="Simulated this session" icon={XCircle} />
         <Kpi
           label="Blocked at validation"
           value={state.blockedCount}
-          hint="Never entered the queue"
+          hint="Not submitted"
           icon={Ban}
         />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel
-          title="Booking queue"
+          title="Demo review queue"
           className="xl:col-span-2"
           action={
             <Link

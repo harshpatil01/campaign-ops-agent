@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  ArrowRight,
   Ban,
   CheckCircle2,
   ClipboardPaste,
@@ -23,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   DEMO_DATE,
+  formatMoney,
   FORMAT_FAMILIES,
   INVALID_SAMPLE,
   VALID_SAMPLE,
@@ -44,7 +44,7 @@ import { submitBrief } from "@/lib/n8n-intake.functions";
 import { cn } from "@/lib/utils";
 
 const description =
-  "Fill in or paste a synthetic campaign brief and watch it get extracted, validated, sent to an n8n workflow and queued for review.";
+  "Fill in or paste a synthetic campaign brief and watch it get extracted, validated, sent to n8n for manual review in the owner’s private Google Sheet.";
 
 export const Route = createFileRoute("/intake")({
   head: () => ({
@@ -66,7 +66,7 @@ function IntakePage() {
 }
 
 type Mode = "guided" | "paste";
-type Phase = "idle" | "running" | "queued" | "blocked" | "failed";
+type Phase = "idle" | "running" | "submitted" | "blocked" | "failed";
 interface Run {
   text: string;
   brief: ExtractedBrief;
@@ -78,18 +78,17 @@ const STEPS = [
   { label: "Read brief", running: "Reading brief text", done: "Brief received" },
   { label: "Extract fields", running: "Extracting fields", done: "Fields extracted" },
   { label: "Validate", running: "Running fixed rules", done: "All checks passed" },
-  { label: "Send and queue", running: "Sending to n8n workflow", done: "Sent, pending review" },
+  { label: "Submit brief", running: "Sending to n8n workflow", done: "Submission accepted" },
 ] as const;
 
 function Intake() {
-  const { queueBrief, recordBlocked } = useDemo();
+  const { recordBlocked } = useDemo();
   const [mode, setMode] = useState<Mode>("guided");
   const [form, setForm] = useState<BriefForm>(VALID_FORM);
   const [text, setText] = useState(VALID_SAMPLE);
   const [phase, setPhase] = useState<Phase>("idle");
   const [step, setStep] = useState(0);
   const [run, setRun] = useState<Run | null>(null);
-  const [bookingId, setBookingId] = useState<string | null>(null);
   const [failure, setFailure] = useState<DeliveryFailure | null>(null);
   const send = useServerFn(submitBrief);
   // One request per run, even if this effect runs more than once for it.
@@ -110,8 +109,7 @@ function Intake() {
       void request.current.result.then((result) => {
         if (cancelled) return;
         if (result.ok) {
-          setBookingId(queueBrief(run.brief, run.checks));
-          setPhase("queued");
+          setPhase("submitted");
         } else {
           setFailure(result.reason);
           setPhase("failed");
@@ -132,7 +130,7 @@ function Intake() {
       }
     }, STEP_MS);
     return () => clearTimeout(timer);
-  }, [phase, step, run, queueBrief, recordBlocked, send]);
+  }, [phase, step, run, recordBlocked, send]);
 
   const start = () => {
     // "Other" without a custom market never runs: send the visitor back to that field.
@@ -144,7 +142,6 @@ function Intake() {
     const source = mode === "guided" ? serializeBrief(form) : text;
     const brief = parseBrief(source);
     setRun({ text: source, brief, checks: validateBrief(brief, { demoDate: DEMO_DATE }) });
-    setBookingId(null);
     setFailure(null);
     setStep(0);
     setPhase("running");
@@ -167,7 +164,7 @@ function Intake() {
 
   const failed = run ? run.checks.filter((check) => check.status === "fail") : [];
   const stepState = (index: number): StepState => {
-    if (phase === "queued") return "done";
+    if (phase === "submitted") return "done";
     if (phase === "blocked") return index < 2 ? "done" : index === 2 ? "failed" : "skipped";
     if (phase === "failed") return index < 3 ? "done" : "failed";
     return index < step ? "done" : index === step ? "current" : "upcoming";
@@ -177,12 +174,12 @@ function Intake() {
     if (!item) return "";
     const current = stepState(index);
     if (current === "current") return item.running;
-    if (current === "failed" && phase === "failed") return "Not sent, not queued";
+    if (current === "failed" && phase === "failed") return "Not submitted";
     if (current === "failed")
       return `${failed.length} ${failed.length === 1 ? "issue" : "issues"} found`;
-    if (current === "skipped") return "Skipped, not queued";
+    if (current === "skipped") return "Not submitted";
     if (current === "done")
-      return index === 3 && bookingId ? `${bookingId} pending review` : item.done;
+      return item.done;
     return "Waiting";
   };
 
@@ -196,8 +193,7 @@ function Intake() {
         <div className="space-y-2">
           <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl">Brief intake</h1>
           <p className="text-sm text-muted-foreground">
-            Fill in the form or paste a brief. Fields are extracted, checked by fixed rules, then queued for a person to
-            approve.
+            Inspect or fill in the sample, then run the workflow to see validation and the submission result.
           </p>
         </div>
         <SyntheticTag />
@@ -313,8 +309,7 @@ function Intake() {
               </span>
               <h2 className="mt-3 text-base font-semibold">Try the demo</h2>
               <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                Run the valid sample to send it to the n8n workflow and create a pending booking, or
-                the invalid sample to see it blocked.
+                Run the valid sample to submit for review, or the invalid sample to see validation errors.
               </p>
               <ol className="mx-auto mt-4 grid max-w-md gap-2 text-left text-sm sm:grid-cols-2">
                 {STEPS.map((item, index) => (
@@ -345,25 +340,20 @@ function Intake() {
                 </div>
               </Panel>
 
-              {phase === "queued" && (
+              {phase === "submitted" && run && (
                 <div
                   role="status"
-                  className="flex flex-wrap items-center gap-3 rounded-lg border border-brand/40 bg-brand-soft px-4 py-3 motion-safe:animate-in motion-safe:fade-in"
+                  className="flex items-start gap-3 rounded-lg border border-brand/40 bg-brand-soft px-4 py-3 motion-safe:animate-in motion-safe:fade-in"
                 >
                   <CheckCircle2 className="size-5 shrink-0 text-brand-strong" aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">
-                      {bookingId} sent to the n8n workflow and queued as Pending review
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      A person still has to approve it.
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-semibold">Submission accepted</p>
+                    <p className="text-sm">{run.brief.campaign} · {formatMoney(run.brief.currency, run.brief.budget)}</p>
+                    <p className="text-xs text-brand-strong">All validation checks passed · Sent to n8n</p>
+                    <p className="text-sm text-muted-foreground">
+                      Submitted for your review. In this portfolio demo, review happens in the owner’s private Google Sheet.
                     </p>
                   </div>
-                  <Button asChild size="sm">
-                    <Link to="/queue">
-                      Open booking queue <ArrowRight aria-hidden />
-                    </Link>
-                  </Button>
                 </div>
               )}
 
@@ -374,7 +364,7 @@ function Intake() {
                 >
                   <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
                     <Ban className="size-4 shrink-0" aria-hidden />
-                    Blocked at validation. Not added to the queue.
+                    Blocked at validation. Not submitted.
                   </p>
                   <ul className="mt-1.5 list-disc space-y-0.5 pl-9 text-sm">
                     {failed.map((check) => (
@@ -392,7 +382,7 @@ function Intake() {
                   <Unplug className="size-5 shrink-0 text-destructive" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-destructive">
-                      Not sent. Not added to the queue.
+                      Not submitted.
                     </p>
                     <p className="text-sm">{DELIVERY_MESSAGE[failure]}</p>
                   </div>

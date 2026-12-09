@@ -22,7 +22,7 @@ export function ActivityList({ entries }: { entries: ActivityEntry[] }) {
               <Icon className="size-3.5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{entry.title}</p>
+              <p className="text-sm font-medium">{entry.title}{entry.kind === "approved" || entry.kind === "rejected" ? " · Simulated" : ""}</p>
               <p className="text-xs text-muted-foreground">{entry.detail}</p>
             </div>
             <time className="shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">

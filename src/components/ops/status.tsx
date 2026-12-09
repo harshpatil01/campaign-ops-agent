@@ -5,12 +5,12 @@ import type { ActivityKind, BookingStatus } from "@/features/campaign-ops/store"
 
 const STATUS: Record<BookingStatus, { label: string; icon: LucideIcon; className: string }> = {
   pending: {
-    label: "Pending review",
+    label: "Demo pending",
     icon: Clock,
     className: "bg-warning-soft text-warning-strong",
   },
-  approved: { label: "Approved", icon: CheckCircle2, className: "bg-brand-soft text-brand-strong" },
-  rejected: { label: "Rejected", icon: XCircle, className: "bg-danger-soft text-destructive" },
+  approved: { label: "Demo approved", icon: CheckCircle2, className: "bg-brand-soft text-brand-strong" },
+  rejected: { label: "Demo rejected", icon: XCircle, className: "bg-danger-soft text-destructive" },
 };
 
 export function StatusBadge({ status }: { status: BookingStatus }) {
