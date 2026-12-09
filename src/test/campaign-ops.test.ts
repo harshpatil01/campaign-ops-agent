@@ -26,6 +26,10 @@ describe("brief validation", () => {
     expect(failedIds(VALID_SAMPLE)).toEqual([]);
   });
 
+  it("includes the KPI required by the live workflow in the default valid sample", () => {
+    expect(VALID_SAMPLE).toContain("KPI: 1,200,000 impressions and target CTR of 0.8%");
+  });
+
   it("flags end-before-start and the unsupported format in the invalid sample", () => {
     expect(failedIds(INVALID_SAMPLE)).toEqual(["date-order", "formats"]);
   });

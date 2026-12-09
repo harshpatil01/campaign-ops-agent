@@ -237,6 +237,7 @@ export function briefFields(brief: ExtractedBrief): { label: string; value: stri
 export const VALID_SAMPLE = `Client: Fjord & Field
 Campaign: Winter Layers Launch
 Objective: Awareness
+KPI: 1,200,000 impressions and target CTR of 0.8%
 Market: Nordics
 Flight: 2026-12-10 to 2027-01-20
 Budget: EUR 48,000
