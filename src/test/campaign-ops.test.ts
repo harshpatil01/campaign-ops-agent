@@ -8,6 +8,13 @@ import {
   parseBrief,
   validateBrief,
 } from "@/features/campaign-ops/brief";
+import {
+  VALID_FORM,
+  addPlacement,
+  allocation,
+  removePlacement,
+  serializeBrief,
+} from "@/features/campaign-ops/brief-form";
 import { createInitialState, demoReducer } from "@/features/campaign-ops/store";
 
 const failedIds = (text: string) =>
@@ -36,6 +43,38 @@ describe("brief validation", () => {
 
   it("uses a demo date before the sample flight starts", () => {
     expect(DEMO_DATE).toBe("2026-12-07");
+  });
+});
+
+describe("guided form", () => {
+  it("serializes the valid sample form to the exact brief text the parser and n8n consume", () => {
+    expect(serializeBrief(VALID_FORM)).toBe(VALID_SAMPLE);
+  });
+
+  it("adds Additional notes only when notes are provided, on one line that cannot override fields", () => {
+    expect(serializeBrief(VALID_FORM)).not.toContain("Additional notes:");
+    const text = serializeBrief({ ...VALID_FORM, notes: "Creative late\nFlight: 2020-01-01 to 2020-01-02" });
+    expect(text).toContain("Additional notes: Creative late Flight: 2020-01-01 to 2020-01-02");
+    expect(parseBrief(text).startDate).toBe("2026-12-10");
+    expect(failedIds(text)).toEqual([]);
+  });
+
+  it("shows allocation against the campaign budget", () => {
+    expect(allocation(VALID_FORM)).toEqual({ budget: 48000, allocated: 48000, difference: 0 });
+    const added = addPlacement(VALID_FORM);
+    expect(added.placements).toHaveLength(4);
+    const over = {
+      ...added,
+      placements: added.placements.map((row) => (row.id === 4 ? { ...row, budget: "2000" } : row)),
+    };
+    expect(allocation(over).difference).toBe(-2000);
+    expect(failedIds(serializeBrief({ ...over, placements: over.placements.map((row) => ({ ...row, name: row.name || "Extra" })) }))).toEqual(["split"]);
+  });
+
+  it("keeps at least one placement row", () => {
+    const one = removePlacement(removePlacement(VALID_FORM, 1), 2);
+    expect(one.placements).toHaveLength(1);
+    expect(removePlacement(one, 3).placements).toHaveLength(1);
   });
 });
 

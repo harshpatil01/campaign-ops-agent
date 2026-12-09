@@ -9,7 +9,7 @@ All brands, campaigns, budgets, dates, and results are synthetic. No employer or
 
 ## Product flow
 
-1. **Brief intake:** start with the valid Fjord & Field sample or an intentionally invalid sample.
+1. **Brief intake:** fill in the guided form (prefilled with the valid Fjord & Field sample) or switch to **Paste a brief**, which also loads an intentionally invalid sample. The form is sent as the same labeled brief text.
 2. **Field extraction:** parse the brief's client, campaign, flight dates, budget, and placements with deterministic rules.
 3. **Validation:** check required fields, dates, lead time, budget, formats, and placement splits. Invalid briefs are blocked and never queued.
 4. **Delivery and review:** a valid brief is sent to n8n for a Google Sheets append and added to the browser's local pending queue. The initial queue contains one seeded booking.

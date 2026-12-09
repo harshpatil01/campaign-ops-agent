@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, Ban, CheckCircle2, Loader2, Play, RotateCw, Sparkles, Unplug } from "lucide-react";
+import {
+  ArrowRight,
+  Ban,
+  CheckCircle2,
+  ClipboardPaste,
+  ListChecks,
+  Loader2,
+  Play,
+  RotateCw,
+  Sparkles,
+  Unplug,
+} from "lucide-react";
 
+import { BriefFormFields } from "@/components/ops/brief-form";
 import { ChecksList, ExtractedFields } from "@/components/ops/checks";
 import { Panel, SyntheticTag } from "@/components/ops/status";
 import { WorkflowSteps, type StepState } from "@/components/ops/workflow-steps";
@@ -20,6 +32,7 @@ import {
   type ExtractedBrief,
   type ValidationCheck,
 } from "@/features/campaign-ops/brief";
+import { VALID_FORM, serializeBrief, type BriefForm } from "@/features/campaign-ops/brief-form";
 import {
   DELIVERY_MESSAGE,
   MAX_BRIEF_LENGTH,
@@ -31,7 +44,7 @@ import { submitBrief } from "@/lib/n8n-intake.functions";
 import { cn } from "@/lib/utils";
 
 const description =
-  "Paste a synthetic campaign brief and watch it get extracted, validated, sent to an n8n workflow and queued for review.";
+  "Fill in or paste a synthetic campaign brief and watch it get extracted, validated, sent to an n8n workflow and queued for review.";
 
 export const Route = createFileRoute("/intake")({
   head: () => ({
@@ -52,6 +65,7 @@ function IntakePage() {
   return <Intake key={state.epoch} />;
 }
 
+type Mode = "guided" | "paste";
 type Phase = "idle" | "running" | "queued" | "blocked" | "failed";
 interface Run {
   text: string;
@@ -69,6 +83,8 @@ const STEPS = [
 
 function Intake() {
   const { queueBrief, recordBlocked } = useDemo();
+  const [mode, setMode] = useState<Mode>("guided");
+  const [form, setForm] = useState<BriefForm>(VALID_FORM);
   const [text, setText] = useState(VALID_SAMPLE);
   const [phase, setPhase] = useState<Phase>("idle");
   const [step, setStep] = useState(0);
@@ -119,19 +135,30 @@ function Intake() {
   }, [phase, step, run, queueBrief, recordBlocked, send]);
 
   const start = () => {
-    const brief = parseBrief(text);
-    setRun({ text, brief, checks: validateBrief(brief, { demoDate: DEMO_DATE }) });
+    // The guided form is sent as the same labeled brief text that paste mode uses.
+    const source = mode === "guided" ? serializeBrief(form) : text;
+    const brief = parseBrief(source);
+    setRun({ text: source, brief, checks: validateBrief(brief, { demoDate: DEMO_DATE }) });
     setBookingId(null);
     setFailure(null);
     setStep(0);
     setPhase("running");
   };
 
-  const load = (sample: string) => {
-    setText(sample);
+  // Valid sample fills both modes; the invalid one only exists as pasted text,
+  // so the form's dropdowns never offer an unsupported format.
+  const load = (sample: "valid" | "invalid") => {
+    if (sample === "valid") {
+      setForm(VALID_FORM);
+      setText(VALID_SAMPLE);
+    } else {
+      setMode("paste");
+      setText(INVALID_SAMPLE);
+    }
     setPhase("idle");
     setRun(null);
   };
+  const current = mode === "guided" ? serializeBrief(form) : text;
 
   const failed = run ? run.checks.filter((check) => check.status === "fail") : [];
   const stepState = (index: number): StepState => {
@@ -164,54 +191,95 @@ function Intake() {
         <div className="space-y-2">
           <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl">Brief intake</h1>
           <p className="text-sm text-muted-foreground">
-            Paste a brief. Fields are extracted, checked by fixed rules, then queued for a person to
+            Fill in the form or paste a brief. Fields are extracted, checked by fixed rules, then queued for a person to
             approve.
           </p>
         </div>
         <SyntheticTag />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-5">
-        <Panel title="Synthetic brief" className="lg:col-span-2">
-          <div className="space-y-3 p-4">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Sample briefs">
-              {[
-                { name: "Valid sample", sample: VALID_SAMPLE },
-                { name: "Invalid sample", sample: INVALID_SAMPLE },
-              ].map((item) => (
-                <button
-                  key={item.name}
-                  type="button"
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
+        <Panel title="Synthetic brief">
+          <form
+            className="space-y-4 p-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              start();
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Input mode"
+                className="inline-flex rounded-md border border-border bg-muted p-0.5"
+              >
+                {[
+                  { id: "guided" as const, name: "Guided form", icon: ListChecks },
+                  { id: "paste" as const, name: "Paste a brief", icon: ClipboardPaste },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={running}
+                    aria-pressed={mode === item.id}
+                    onClick={() => setMode(item.id)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                      mode === item.id
+                        ? "bg-card text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <item.icon className="size-3.5" aria-hidden />
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Sample briefs">
+                {[
+                  { id: "valid" as const, name: "Valid sample", sample: VALID_SAMPLE },
+                  { id: "invalid" as const, name: "Invalid sample", sample: INVALID_SAMPLE },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={running}
+                    aria-pressed={current === item.sample}
+                    onClick={() => load(item.id)}
+                    className={cn(
+                      "rounded-md border px-2.5 py-1 text-xs font-medium outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                      current === item.sample
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card hover:bg-accent",
+                    )}
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {mode === "guided" ? (
+              <BriefFormFields form={form} onChange={setForm} disabled={running} />
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="brief-text">Brief text</Label>
+                <Textarea
+                  id="brief-text"
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
                   disabled={running}
-                  aria-pressed={text === item.sample}
-                  onClick={() => load(item.sample)}
-                  className={cn(
-                    "rounded-md border px-2.5 py-1 text-xs font-medium outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                    text === item.sample
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card hover:bg-accent",
-                  )}
-                >
-                  {item.name}
-                </button>
-              ))}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="brief-text">Brief text</Label>
-              <Textarea
-                id="brief-text"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                disabled={running}
-                rows={12}
-                maxLength={MAX_BRIEF_LENGTH}
-                spellCheck={false}
-                className="resize-y font-mono text-xs leading-relaxed"
-              />
-            </div>
+                  rows={12}
+                  maxLength={MAX_BRIEF_LENGTH}
+                  spellCheck={false}
+                  className="resize-y font-mono text-xs leading-relaxed"
+                />
+              </div>
+            )}
+
             <Button
-              onClick={start}
-              disabled={running || text.trim() === ""}
+              type="submit"
+              disabled={running || (mode === "paste" && text.trim() === "")}
               className="w-full sm:w-auto"
             >
               {running ? (
@@ -222,13 +290,16 @@ function Intake() {
               {running ? (step === 3 ? "Sending to n8n workflow" : "Running demo workflow") : "Run demo workflow"}
             </Button>
             <p className="text-xs text-muted-foreground">
-              Supported formats: {SUPPORTED_FORMATS.join(", ")}. Valid briefs go to n8n for a Google
-              Sheets append. Approval stays manual in the sheet; decisions are not synced back.
+              {mode === "guided"
+                ? "The form is sent as the same labeled brief text used in Paste a brief."
+                : `Supported formats: ${SUPPORTED_FORMATS.join(", ")}.`}{" "}
+              Valid briefs go to n8n for a Google Sheets append. Approval stays manual in the
+              sheet; decisions are not synced back.
             </p>
-          </div>
+          </form>
         </Panel>
 
-        <div className="space-y-4 lg:col-span-3">
+        <div className="space-y-4">
           {phase === "idle" ? (
             <section className="rounded-lg border border-dashed border-border bg-card px-5 py-8 text-center">
               <span className="mx-auto flex size-9 items-center justify-center rounded-full bg-brand-soft text-brand-strong">

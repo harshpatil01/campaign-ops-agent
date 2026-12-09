@@ -37,3 +37,4 @@ use the editor.
 - Status and accent colors use the tokens in `src/styles.css` (`brand*`, `warning*`, `danger-soft`). Why: one palette.
 - Root tokens are the dark ink theme; light surfaces add the `paper` class (in `src/styles.css`), which rescopes the same tokens. Why: no per-component light/dark colour classes.
 - Workflow motion uses the `signal-sweep`, `node-react` and `approval-pulse` utilities, which only animate under `prefers-reduced-motion: no-preference`. Why: one place to keep motion accessible.
+- The guided intake form (`brief-form.ts`) never talks to the server in its own shape: `serializeBrief` turns it into the labeled brief text that `parseBrief` and the n8n workflow read, and its format dropdown lists `SUPPORTED_FORMATS`. Why: one webhook contract and one source of validation rules.
