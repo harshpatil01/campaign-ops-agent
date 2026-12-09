@@ -12,7 +12,7 @@ All brands, campaigns, budgets, dates, and results are synthetic. No employer or
 1. **Brief intake:** fill in the guided form (prefilled with the valid Fjord & Field sample) or switch to **Paste a brief**, which also loads an intentionally invalid sample. The form is sent as the same labeled brief text.
 2. **Field extraction:** parse the brief's client, campaign, flight dates, budget, and placements with deterministic rules.
 3. **Validation:** check required fields, dates, lead time, budget, formats, and placement splits. Invalid briefs are blocked and never queued.
-4. **Delivery and review:** a valid brief is sent to n8n for a Google Sheets append and added to the browser's local pending queue. The initial queue contains one seeded booking.
+4. **Delivery and review:** a valid brief is sent to n8n for a Google Sheets append to the owner's private review sheet. After an accepted submission, the UI shows a public proof link to a static synthetic booking example (not the visitor's submitted row); live submissions remain in the private owner sheet.
 5. **Human approval:** the app demonstrates local approve/reject interactions, review notes, and an activity feed. Actual approval remains manual in Google Sheets; sheet decisions are not synced back to the app.
 
 The interface labels the experience as **Demo simulation** with **Synthetic data**. Queue, review, and activity state are in memory and reset on reload or with **Reset demo**.

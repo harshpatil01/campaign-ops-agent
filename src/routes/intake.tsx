@@ -5,6 +5,7 @@ import {
   Ban,
   CheckCircle2,
   ClipboardPaste,
+  ExternalLink,
   ListChecks,
   Loader2,
   Play,
@@ -74,6 +75,8 @@ interface Run {
 }
 
 const STEP_MS = 750;
+const SYNTHETIC_PROOF_URL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdP2dMOjvN_sy0PjnTJLfGGOKOU8rGvHQ0zohODIT5nLy-YiyrfcTrOYLXxDOpaxXhOisCHQY2ROiV/pubhtml?gid=0&single=true";
 const STEPS = [
   { label: "Read brief", running: "Reading brief text", done: "Brief received" },
   { label: "Extract fields", running: "Extracting fields", done: "Fields extracted" },
@@ -353,6 +356,20 @@ function Intake() {
                     <p className="text-sm text-muted-foreground">
                       Submitted for your review. In this portfolio demo, review happens in the owner’s private Google Sheet.
                     </p>
+                    <div className="space-y-1 pt-1.5">
+                      <a
+                        href={SYNTHETIC_PROOF_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xs text-sm font-medium text-brand-strong underline underline-offset-4 hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        View synthetic booking example
+                        <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+                      </a>
+                      <p className="text-xs text-muted-foreground">
+                        Fixed synthetic example only, not your submitted row — your actual valid submission remains in the owner’s private review sheet.
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
