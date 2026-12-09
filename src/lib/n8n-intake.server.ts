@@ -27,7 +27,7 @@ async function readAccepted(response: Response): Promise<DeliveryResult> {
   }
   const first: unknown = Array.isArray(body) ? body[0] : body;
   const data = typeof first === "object" && first !== null ? (first as Record<string, unknown>) : {};
-  const id = data["submissionId"];
+  const id = data["submission_id"];
   return {
     ok: true,
     submissionId: typeof id === "string" && SUBMISSION_ID.test(id.trim()) ? id.trim() : null,

@@ -40,7 +40,7 @@ For the deployed app, add that secret in **Lovable Project Settings → Secrets*
 
 ### Workflow response the app reads
 
-The app reads two optional fields from the n8n webhook's JSON response and nothing else: `submissionId` (a short string of letters, digits, `.`, `_` or `-`) and `publicLogAppended` (`true` only when the public log row was written). The public log is a cumulative, published, read-only sheet of opted-in synthetic submissions.
+The app reads two optional fields from the n8n webhook's JSON response and nothing else: `submission_id` (a short string of letters, digits, `.`, `_` or `-`) and `publicLogAppended` (`true` only when the public log row was written). The public log is a cumulative, published, read-only sheet of opted-in synthetic submissions.
 
 ## Limitations
 

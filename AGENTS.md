@@ -41,4 +41,4 @@ use the editor.
 
 - Intake success displays only accepted delivery and current brief fields; it never adds a booking to DemoProvider. Why: the sample review queue must remain separate from real submissions and private Sheets review.
 
-- `forwardBrief` forwards nothing without `publicLogConsent`, and the UI claims a public demo log entry only when the workflow response has `publicLogAppended: true` (ID from `submissionId`). Why: consent is enforced server-side and success is never assumed.
+- `forwardBrief` forwards nothing without `publicLogConsent`, and the UI claims a public demo log entry only when the workflow response has `publicLogAppended: true` (ID from the response field `submission_id`). Why: consent is enforced server-side and success is never assumed.

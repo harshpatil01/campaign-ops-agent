@@ -72,17 +72,23 @@ describe("n8n intake proxy", () => {
         fetchImpl: vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status: 200 })),
       });
 
-    expect(await reply({ submissionId: "SUB-0007", publicLogAppended: true })).toEqual({
+    expect(await reply({ submission_id: "SUB-0007", publicLogAppended: true })).toEqual({
       ok: true,
       submissionId: "SUB-0007",
       publicLog: true,
     });
-    expect(await reply({ submissionId: "SUB-0008", publicLogAppended: "true" })).toEqual({
+    expect(await reply({ submission_id: "SUB-0008", publicLogAppended: "true" })).toEqual({
       ok: true,
       submissionId: "SUB-0008",
       publicLog: false,
     });
-    expect(await reply({ submissionId: "<b>https://private.example/edit</b>" })).toEqual({
+    // The camelCase spelling is not part of the workflow's contract.
+    expect(await reply({ submissionId: "SUB-0009", publicLogAppended: true })).toEqual({
+      ok: true,
+      submissionId: null,
+      publicLog: true,
+    });
+    expect(await reply({ submission_id: "<b>https://private.example/edit</b>" })).toEqual({
       ok: true,
       submissionId: null,
       publicLog: false,
