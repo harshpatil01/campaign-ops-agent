@@ -222,8 +222,8 @@ function Intake() {
               {running ? (step === 3 ? "Sending to n8n workflow" : "Running demo workflow") : "Run demo workflow"}
             </Button>
             <p className="text-xs text-muted-foreground">
-              Supported formats: {SUPPORTED_FORMATS.join(", ")}. A brief that passes every check is
-              sent to the n8n workflow. Review stays in this browser.
+              Supported formats: {SUPPORTED_FORMATS.join(", ")}. Valid briefs go to n8n for a Google
+              Sheets append. Approval stays manual in the sheet; decisions are not synced back.
             </p>
           </div>
         </Panel>

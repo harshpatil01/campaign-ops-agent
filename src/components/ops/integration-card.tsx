@@ -9,12 +9,12 @@ export function IntegrationCard({ className }: { className?: string }) {
         <Workflow className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <p className="text-sm font-medium">n8n + Google Sheets</p>
       </div>
-      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-warning-strong">
-        <span className="size-1.5 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden />
-        Connection in progress
+      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-brand-strong">
+        <span className="size-1.5 rounded-full bg-brand" aria-hidden />
+        Synthetic integration test passed · 9 Dec 2026
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        Valid briefs are sent to an n8n webhook. Not yet verified end to end.
+        Valid briefs go to n8n for a Google Sheets append. Approval stays manual in the sheet.
       </p>
     </div>
   );

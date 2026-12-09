@@ -157,8 +157,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <p className="border-t border-border bg-muted/60 px-3 py-1 text-[11px] text-muted-foreground sm:px-5">
               <span className="font-medium text-foreground">Synthetic data</span> ·{" "}
-              <span className="font-medium text-foreground">Demo simulation</span> · n8n + Google
-              Sheets connection in progress
+              <span className="font-medium text-foreground">Demo simulation</span> · Synthetic
+              integration test passed · 9 Dec 2026
             </p>
           </header>
           <main className="flex-1 px-3 py-4 sm:px-5 sm:py-5">

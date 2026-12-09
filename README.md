@@ -1,36 +1,87 @@
 # Campaign Ops Agent
 
-Build a recruiter-ready interactive web app called Campaign Ops Agent. This is an independently built portfolio learning prototype inspired by common ad operations patterns. All brands, campaigns, budget, dates and results are synthetic. Do not mention any employer or claim business use/deployment.
+An independently built portfolio learning prototype inspired by common advertising operations patterns. It turns a synthetic campaign brief into validated booking fields, sends valid briefs through a secure server-side n8n proxy, and keeps a human approval step explicit.
 
-MVP flow: brief intake → field extraction → deterministic validation → booking review → human approval. The existing n8n workflow is being built separately and is not yet verified. Make this UI an honest front-end simulation: all workflow actions run client-side with sample data. Do not call a backend, add Supabase, store secrets, or imply n8n/Google Sheets are connected. Show an integration card “n8n + Google Sheets · connection in progress”.
+- **Live app:** https://campaign-ops-agent.lovable.app
+- **Workflow repository:** https://github.com/harshpatil01/campaign-ops-agent-mvp
 
-Design for a recruiter to understand the product in 30 seconds. Professional polished desktop-first ad operations console: deep navy text, light neutral panels, restrained mint/teal accent, crisp type, compact layout, subtle borders, careful spacing, minimal copy. Lucide icons, subtle motion, keyboard accessibility and responsive narrow screens. No generic landing page, emoji, oversized marketing copy, fake live data or dense paragraphs.
+All brands, campaigns, budgets, dates, and results are synthetic. No employer or client data is used, no business deployment is claimed, and nothing launches a campaign on a real advertising platform.
 
-Main dashboard: left sidebar navigation Overview, Brief intake, Booking queue, Activity; top bar with Demo mode and demo date; small KPI cards; four-step workflow progress visualization; queue table with synthetic Fjord & Field campaign as Pending review; row opens detail drawer with campaign facts, placements, extracted fields, validation checks and synthetic-data label. Approve/Reject actions update local state and activity feed; reject accepts optional review note; include reset demo control.
+## Product flow
 
-Brief intake: short synthetic brief textbox prefilled with Fjord & Field. Run demo workflow shows sequential progress states then parses and validates; valid case creates local PENDING row. Add an intentionally invalid sample (end before start, unsupported format) so clear validation issues appear and invalid items do not enter queue. Include a Try the demo start state.
+1. **Brief intake:** start with the valid Fjord & Field sample or an intentionally invalid sample.
+2. **Field extraction:** parse the brief's client, campaign, flight dates, budget, and placements with deterministic rules.
+3. **Validation:** check required fields, dates, lead time, budget, formats, and placement splits. Invalid briefs are blocked and never queued.
+4. **Delivery and review:** a valid brief is sent to n8n for a Google Sheets append and added to the browser's local pending queue. The initial queue contains one seeded booking.
+5. **Human approval:** the app demonstrates local approve/reject interactions, review notes, and an activity feed. Actual approval remains manual in Google Sheets; sheet decisions are not synced back to the app.
 
-Use realistic interactions and concise status transitions. Every screen should state Synthetic data and Demo simulation; integration connection is in progress. Build the working UI now and provide the preview when complete.
+The interface labels the experience as **Demo simulation** with **Synthetic data**. Queue, review, and activity state are in memory and reset on reload or with **Reset demo**.
 
-This project was built with [Lovable](https://lovable.dev).
+## Verified synthetic integration run
 
-**Live app**: https://campaign-ops-agent.lovable.app
+On **9 Dec 2026**, a valid synthetic brief produced local booking **BK-1042** for human review. **n8n execution #12** completed successfully through the **Create Pending Booking Row** Google Sheets append node.
 
-## Build with Lovable
+This records one verified test only. The app does not provide ongoing integration health monitoring, and this run does not imply automated or synchronized approval.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/9f861115-ffe8-41ef-bb6d-83059b8c8836).
+## Stack
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- React 19 and TypeScript
+- TanStack Start and TanStack Router, including server functions
+- Vite, Tailwind CSS v4, and Lucide icons
+- Zod for server-function input validation
+- n8n and Google Sheets for the external intake workflow
+- Vitest and Testing Library for focused tests
 
-## Development
+## Architecture and credentials
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+The browser calls a TanStack server function that validates the brief again before forwarding it to n8n. The webhook authentication token is read only from the server-side `N8N_CAMPAIGN_OPS_TOKEN` secret. It is never returned to the browser or included in client-visible configuration.
+
+For the deployed app, add that secret in **Lovable Project Settings → Secrets**, then publish so the live app receives the update. For local development, provide the same environment variable to the dev server. Do not commit credentials, webhook tokens, API keys, or spreadsheet IDs.
+
+## Limitations
+
+- Brief parsing is deterministic and expects the sample's structured `Field: value` and placement format; it is not an AI parser.
+- Queue, activity, and local approval decisions are not persisted.
+- Google Sheets approval is manual and is not synchronized with the browser demo.
+- The verified run covers the intake-to-Sheets-append path only, without continuous health checks.
+- There is no real ad-platform booking, launch, reporting, or performance data.
+
+## What I learned
+
+- How to separate deterministic extraction and validation from an external automation workflow.
+- How to keep webhook credentials behind a server-side boundary while returning safe UI results.
+- How to make failure states explicit so invalid or undelivered briefs do not silently enter a queue.
+- How to prototype human review honestly without implying that local demo actions update external systems.
+
+## Run locally
+
+Clone this repository, then install dependencies and start the development server:
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
 ```
+
+Other available commands:
+
+```sh
+bun run build
+bun run test
+bun run lint
+```
+
+Set `N8N_CAMPAIGN_OPS_TOKEN` in the environment before testing delivery locally. Without it, the app returns an honest not-configured result and does not forward the brief.
+
+## Project structure
+
+```text
+src/
+├── components/ops/          # Console, queue, workflow, review, and status UI
+├── features/campaign-ops/   # Pure brief rules plus in-memory demo state
+├── lib/                     # Server function and server-only n8n forwarding
+├── routes/                  # Overview, intake, queue, and activity routes
+├── test/                    # Domain, routing, and mocked delivery tests
+└── styles.css               # Design tokens, light panels, and accessible motion
+```
+
+Built with [Lovable](https://lovable.dev). Licensed under the [MIT License](LICENSE).
