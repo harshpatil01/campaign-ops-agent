@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEMO_DATE,
+  FORMAT_FAMILIES,
   INVALID_SAMPLE,
+  SUPPORTED_FORMATS,
   VALID_SAMPLE,
   isValid,
   parseBrief,
   validateBrief,
 } from "@/features/campaign-ops/brief";
 import {
+  MARKETS,
   VALID_FORM,
   addPlacement,
   allocation,
@@ -41,6 +44,37 @@ describe("brief validation", () => {
     expect(failedIds(INVALID_SAMPLE)).toEqual(["date-order", "formats"]);
   });
 
+  it("offers exactly the agreed Display, Native and Video variants", () => {
+    expect(SUPPORTED_FORMATS).toEqual([
+      "Display 970x250",
+      "Display 300x250",
+      "Display 300x600",
+      "Display 728x90",
+      "Display 160x600",
+      "Display 320x50",
+      "Native tile",
+      "Native in-feed",
+      "Video 6s",
+      "Video 15s",
+      "Video 30s",
+    ]);
+    expect(FORMAT_FAMILIES).toEqual(["Display", "Native", "Video"]);
+    for (const format of SUPPORTED_FORMATS) {
+      expect(FORMAT_FAMILIES).toContain(format.split(" ")[0]);
+    }
+  });
+
+  it("accepts every offered format and still blocks other families", () => {
+    const withFormat = (format: string) =>
+      VALID_SAMPLE.replace("| Display 970x250 |", `| ${format} |`);
+    for (const format of SUPPORTED_FORMATS) {
+      expect(failedIds(withFormat(format))).toEqual([]);
+    }
+    for (const format of ["Audio 30s", "Social story", "Display 1x1", "Video 60s"]) {
+      expect(failedIds(withFormat(format))).toEqual(["formats"]);
+    }
+  });
+
   it("uses a demo date before the sample flight starts", () => {
     expect(DEMO_DATE).toBe("2026-12-07");
   });
@@ -53,10 +87,36 @@ describe("guided form", () => {
 
   it("adds Additional notes only when notes are provided, on one line that cannot override fields", () => {
     expect(serializeBrief(VALID_FORM)).not.toContain("Additional notes:");
-    const text = serializeBrief({ ...VALID_FORM, notes: "Creative late\nFlight: 2020-01-01 to 2020-01-02" });
+    const text = serializeBrief({
+      ...VALID_FORM,
+      notes: "Creative late\nFlight: 2020-01-01 to 2020-01-02",
+    });
     expect(text).toContain("Additional notes: Creative late Flight: 2020-01-01 to 2020-01-02");
     expect(parseBrief(text).startDate).toBe("2026-12-10");
     expect(failedIds(text)).toEqual([]);
+  });
+
+  it("offers the agreed markets and sends a custom one only for Other", () => {
+    expect(MARKETS).toEqual([
+      "Nordics",
+      "DACH",
+      "UK & Ireland",
+      "Benelux",
+      "France",
+      "Southern Europe",
+      "North America",
+      "APAC",
+      "Other",
+    ]);
+    const market = (form: typeof VALID_FORM) => parseBrief(serializeBrief(form)).market;
+    expect(market({ ...VALID_FORM, market: "UK & Ireland", marketOther: "Baltics" })).toBe(
+      "UK & Ireland",
+    );
+    expect(market({ ...VALID_FORM, market: "Other", marketOther: " Baltics " })).toBe("Baltics");
+    expect(market({ ...VALID_FORM, market: "Other", marketOther: "" })).toBe("Other");
+    const unset = { ...VALID_FORM, market: "" };
+    expect(market(unset)).toBeNull();
+    expect(failedIds(serializeBrief(unset))).toEqual([]);
   });
 
   it("shows allocation against the campaign budget", () => {
@@ -68,7 +128,14 @@ describe("guided form", () => {
       placements: added.placements.map((row) => (row.id === 4 ? { ...row, budget: "2000" } : row)),
     };
     expect(allocation(over).difference).toBe(-2000);
-    expect(failedIds(serializeBrief({ ...over, placements: over.placements.map((row) => ({ ...row, name: row.name || "Extra" })) }))).toEqual(["split"]);
+    expect(
+      failedIds(
+        serializeBrief({
+          ...over,
+          placements: over.placements.map((row) => ({ ...row, name: row.name || "Extra" })),
+        }),
+      ),
+    ).toEqual(["split"]);
   });
 
   it("keeps at least one placement row", () => {

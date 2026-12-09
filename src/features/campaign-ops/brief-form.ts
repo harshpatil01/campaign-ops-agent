@@ -15,7 +15,10 @@ export interface BriefForm {
   campaign: string;
   objective: string;
   kpi: string;
+  // One of MARKETS, or "" when not specified.
   market: string;
+  // Used only while market is OTHER_MARKET.
+  marketOther: string;
   startDate: string;
   endDate: string;
   currency: string;
@@ -26,6 +29,25 @@ export interface BriefForm {
 
 export const MAX_PLACEMENTS = 8;
 
+export const OTHER_MARKET = "Other";
+export const MARKETS: readonly string[] = [
+  "Nordics",
+  "DACH",
+  "UK & Ireland",
+  "Benelux",
+  "France",
+  "Southern Europe",
+  "North America",
+  "APAC",
+  OTHER_MARKET,
+];
+
+// Rule: "Other" sends the visitor's own market text, or "Other" if they left it blank.
+export function marketValue(form: Pick<BriefForm, "market" | "marketOther">): string {
+  if (form.market !== OTHER_MARKET) return oneLine(form.market);
+  return oneLine(form.marketOther) || OTHER_MARKET;
+}
+
 // The valid synthetic sample as form values; serializes to VALID_SAMPLE exactly.
 export const VALID_FORM: BriefForm = {
   client: "Fjord & Field",
@@ -33,6 +55,7 @@ export const VALID_FORM: BriefForm = {
   objective: "Awareness",
   kpi: "1,200,000 impressions and target CTR of 0.8%",
   market: "Nordics",
+  marketOther: "",
   startDate: "2026-12-10",
   endDate: "2027-01-20",
   currency: "EUR",
@@ -67,7 +90,9 @@ function toAmount(value: string): number | null {
 }
 
 // Every value sits on one line so free text can never be read as another field.
-const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
+function oneLine(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
 
 function money(currency: string, value: string): string {
   const amount = toAmount(value);
@@ -82,7 +107,7 @@ export function serializeBrief(form: BriefForm): string {
     `Campaign: ${oneLine(form.campaign)}`,
     `Objective: ${oneLine(form.objective)}`,
     `KPI: ${oneLine(form.kpi)}`,
-    `Market: ${oneLine(form.market)}`,
+    `Market: ${marketValue(form)}`,
     `Flight: ${form.startDate.trim()} to ${form.endDate.trim()}`,
     `Budget: ${money(form.currency, form.budget)}`,
   ];

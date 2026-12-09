@@ -23,8 +23,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   DEMO_DATE,
+  FORMAT_FAMILIES,
   INVALID_SAMPLE,
-  SUPPORTED_FORMATS,
   VALID_SAMPLE,
   isValid,
   parseBrief,
@@ -279,8 +279,9 @@ function Intake() {
 
             <Button
               type="submit"
+              size="lg"
               disabled={running || (mode === "paste" && text.trim() === "")}
-              className="w-full sm:w-auto"
+              className="w-full"
             >
               {running ? (
                 <Loader2 className="motion-safe:animate-spin" aria-hidden />
@@ -292,7 +293,7 @@ function Intake() {
             <p className="text-xs text-muted-foreground">
               {mode === "guided"
                 ? "The form is sent as the same labeled brief text used in Paste a brief."
-                : `Supported formats: ${SUPPORTED_FORMATS.join(", ")}.`}{" "}
+                : `Formats: ${FORMAT_FAMILIES.join(", ")} variants from the guided form's list.`}{" "}
               Valid briefs go to n8n for a Google Sheets append. Approval stays manual in the
               sheet; decisions are not synced back.
             </p>

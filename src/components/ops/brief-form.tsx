@@ -6,14 +6,18 @@ import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { SUPPORTED_FORMATS, formatMoney } from "@/features/campaign-ops/brief";
+import { FORMAT_FAMILIES, SUPPORTED_FORMATS, formatMoney } from "@/features/campaign-ops/brief";
 import {
+  MARKETS,
   MAX_PLACEMENTS,
+  OTHER_MARKET,
   addPlacement,
   allocation,
   removePlacement,
@@ -48,8 +52,33 @@ function FieldLabel({
   );
 }
 
-const SECTION =
-  "font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground";
+const NO_MARKET = "none";
+
+function SectionHeading({
+  step,
+  aside,
+  children,
+}: {
+  step: number;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+      <h3 className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em]">
+        <span
+          aria-hidden
+          className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] tracking-normal text-primary-foreground"
+        >
+          {step}
+        </span>
+        <span className="sr-only">Step {step}: </span>
+        {children}
+      </h3>
+      {aside}
+    </div>
+  );
+}
 
 export function BriefFormFields({
   form,
@@ -79,15 +108,19 @@ export function BriefFormFields({
       <legend className="sr-only">Campaign brief</legend>
 
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className={SECTION}>Campaign</h3>
-          <p className="text-xs text-muted-foreground">
-            <span aria-hidden className="text-destructive">
-              *
-            </span>{" "}
-            Required
-          </p>
-        </div>
+        <SectionHeading
+          step={1}
+          aside={
+            <p className="text-xs text-muted-foreground">
+              <span aria-hidden className="text-destructive">
+                *
+              </span>{" "}
+              Required
+            </p>
+          }
+        >
+          Campaign
+        </SectionHeading>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <FieldLabel htmlFor="brief-client" required>
@@ -132,13 +165,36 @@ export function BriefFormFields({
             <FieldLabel htmlFor="brief-market" optional>
               Market
             </FieldLabel>
-            <Input
-              id="brief-market"
-              value={form.market}
-              onChange={(event) => set("market", event.target.value)}
-              placeholder="e.g. Nordics"
-              maxLength={60}
-            />
+            <Select
+              value={form.market || NO_MARKET}
+              onValueChange={(value) => set("market", value === NO_MARKET ? "" : value)}
+            >
+              <SelectTrigger id="brief-market">
+                <SelectValue>{form.market || "Not specified"}</SelectValue>
+              </SelectTrigger>
+              <SelectContent className="paper">
+                <SelectItem value={NO_MARKET}>Not specified</SelectItem>
+                {MARKETS.map((market) => (
+                  <SelectItem key={market} value={market}>
+                    {market}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {form.market === OTHER_MARKET && (
+              <div className="space-y-1 pt-1 motion-safe:animate-in motion-safe:fade-in">
+                <FieldLabel htmlFor="brief-market-other" small>
+                  Custom market
+                </FieldLabel>
+                <Input
+                  id="brief-market-other"
+                  value={form.marketOther}
+                  onChange={(event) => set("marketOther", event.target.value)}
+                  placeholder="e.g. Baltics"
+                  maxLength={60}
+                />
+              </div>
+            )}
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <FieldLabel htmlFor="brief-kpi" required>
@@ -157,7 +213,7 @@ export function BriefFormFields({
       </div>
 
       <div className="space-y-3">
-        <h3 className={SECTION}>Flight and budget</h3>
+        <SectionHeading step={2}>Flight &amp; budget</SectionHeading>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <FieldLabel htmlFor="brief-start" required>
@@ -223,7 +279,16 @@ export function BriefFormFields({
       </div>
 
       <div className="space-y-3">
-        <h3 className={SECTION}>Placements</h3>
+        <SectionHeading
+          step={3}
+          aside={
+            <p className="text-xs text-muted-foreground">
+              {form.placements.length} of {MAX_PLACEMENTS} max
+            </p>
+          }
+        >
+          Placements
+        </SectionHeading>
         <ol className="space-y-2">
           {form.placements.map((row, index) => {
             const n = index + 1;
@@ -268,13 +333,24 @@ export function BriefFormFields({
                         onValueChange={(format) => setRow(row.id, { format })}
                       >
                         <SelectTrigger id={`placement-format-${row.id}`} className="bg-card">
-                          <SelectValue placeholder="Choose a format">{row.format || undefined}</SelectValue>
+                          <SelectValue placeholder="Choose a format">
+                            {row.format || undefined}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent className="paper">
-                          {SUPPORTED_FORMATS.map((format) => (
-                            <SelectItem key={format} value={format}>
-                              {format}
-                            </SelectItem>
+                          {FORMAT_FAMILIES.map((family) => (
+                            <SelectGroup key={family}>
+                              <SelectLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                                {family}
+                              </SelectLabel>
+                              {SUPPORTED_FORMATS.filter((format) =>
+                                format.startsWith(`${family} `),
+                              ).map((format) => (
+                                <SelectItem key={format} value={format}>
+                                  {format}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
                           ))}
                         </SelectContent>
                       </Select>
@@ -313,9 +389,21 @@ export function BriefFormFields({
           <Plus aria-hidden /> Add placement
         </Button>
 
-        <div className="rounded-md border border-border px-3 py-2.5" role="status">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <p className="text-sm">
+        <div
+          role="status"
+          className={cn(
+            "rounded-md border px-3 py-3 transition-colors duration-300",
+            tone === "match" && "border-brand/50 bg-brand-soft",
+            tone === "under" && "border-warning/50 bg-warning-soft",
+            tone === "over" && "border-destructive/40 bg-danger-soft",
+            tone === "muted" && "border-border",
+          )}
+        >
+          <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            Allocation total
+          </p>
+          <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <p className="text-base">
               <span className="text-muted-foreground">Allocated </span>
               <span className="font-semibold tabular-nums">{formatMoney(currency, allocated)}</span>
               <span className="text-muted-foreground"> of </span>
@@ -325,16 +413,16 @@ export function BriefFormFields({
             </p>
             <p
               className={cn(
-                "flex items-center gap-1 text-xs font-medium",
+                "flex items-center gap-1 text-sm font-semibold",
                 tone === "match" && "text-brand-strong",
                 tone === "under" && "text-warning-strong",
                 tone === "over" && "text-destructive",
                 tone === "muted" && "text-muted-foreground",
               )}
             >
-              {tone === "match" && <CheckCircle2 className="size-3.5" aria-hidden />}
+              {tone === "match" && <CheckCircle2 className="size-4" aria-hidden />}
               {(tone === "under" || tone === "over") && (
-                <AlertTriangle className="size-3.5" aria-hidden />
+                <AlertTriangle className="size-4" aria-hidden />
               )}
               {tone === "match" && "Matches total budget"}
               {tone === "under" && `${formatMoney(currency, difference)} unallocated`}
@@ -342,7 +430,7 @@ export function BriefFormFields({
               {tone === "muted" && "Enter a total budget"}
             </p>
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-card" aria-hidden>
             <div
               className={cn(
                 "h-full rounded-full transition-[width,background-color] duration-300",
@@ -356,19 +444,22 @@ export function BriefFormFields({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <FieldLabel htmlFor="brief-notes" optional>
-          Additional notes
-        </FieldLabel>
-        <Textarea
-          id="brief-notes"
-          value={form.notes}
-          onChange={(event) => set("notes", event.target.value)}
-          placeholder="e.g. Creative arrives two days before launch"
-          rows={2}
-          maxLength={400}
-          className="resize-y"
-        />
+      <div className="space-y-3">
+        <SectionHeading step={4}>Notes</SectionHeading>
+        <div className="space-y-1.5">
+          <FieldLabel htmlFor="brief-notes" optional>
+            Additional notes
+          </FieldLabel>
+          <Textarea
+            id="brief-notes"
+            value={form.notes}
+            onChange={(event) => set("notes", event.target.value)}
+            placeholder="e.g. Creative arrives two days before launch"
+            rows={2}
+            maxLength={400}
+            className="resize-y"
+          />
+        </div>
       </div>
     </fieldset>
   );

@@ -2,11 +2,21 @@
 
 export const DEMO_DATE = "2026-12-07";
 export const MIN_BUDGET = 1000;
+// Every format stays inside a family the n8n workflow already accepts:
+// Display, Native or Video. Adding a family means changing that workflow first.
+export const FORMAT_FAMILIES: readonly string[] = ["Display", "Native", "Video"];
 export const SUPPORTED_FORMATS: readonly string[] = [
   "Display 970x250",
   "Display 300x250",
+  "Display 300x600",
+  "Display 728x90",
+  "Display 160x600",
+  "Display 320x50",
   "Native tile",
+  "Native in-feed",
+  "Video 6s",
   "Video 15s",
+  "Video 30s",
 ];
 
 export interface Placement {
