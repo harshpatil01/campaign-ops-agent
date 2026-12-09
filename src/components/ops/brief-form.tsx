@@ -20,6 +20,7 @@ import {
   OTHER_MARKET,
   addPlacement,
   allocation,
+  marketMissing,
   removePlacement,
   type BriefForm,
   type PlacementRow,
@@ -183,7 +184,7 @@ export function BriefFormFields({
             </Select>
             {form.market === OTHER_MARKET && (
               <div className="space-y-1 pt-1 motion-safe:animate-in motion-safe:fade-in">
-                <FieldLabel htmlFor="brief-market-other" small>
+                <FieldLabel htmlFor="brief-market-other" required small>
                   Custom market
                 </FieldLabel>
                 <Input
@@ -192,7 +193,15 @@ export function BriefFormFields({
                   onChange={(event) => set("marketOther", event.target.value)}
                   placeholder="e.g. Baltics"
                   maxLength={60}
+                  required
+                  aria-invalid={marketMissing(form)}
+                  aria-describedby={marketMissing(form) ? "brief-market-other-hint" : undefined}
                 />
+                {marketMissing(form) && (
+                  <p id="brief-market-other-hint" className="text-xs font-medium text-destructive">
+                    Enter a market, or choose another option.
+                  </p>
+                )}
               </div>
             )}
           </div>

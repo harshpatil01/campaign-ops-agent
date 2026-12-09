@@ -13,6 +13,7 @@ import {
 import {
   MARKETS,
   VALID_FORM,
+  marketMissing,
   addPlacement,
   allocation,
   removePlacement,
@@ -113,7 +114,11 @@ describe("guided form", () => {
       "UK & Ireland",
     );
     expect(market({ ...VALID_FORM, market: "Other", marketOther: " Baltics " })).toBe("Baltics");
-    expect(market({ ...VALID_FORM, market: "Other", marketOther: "" })).toBe("Other");
+    expect(market({ ...VALID_FORM, market: "Other", marketOther: "  " })).toBeNull();
+    expect(marketMissing({ market: "Other", marketOther: "  " })).toBe(true);
+    expect(marketMissing({ market: "Other", marketOther: "Baltics" })).toBe(false);
+    expect(marketMissing({ market: "", marketOther: "" })).toBe(false);
+    expect(marketMissing({ market: "Nordics", marketOther: "" })).toBe(false);
     const unset = { ...VALID_FORM, market: "" };
     expect(market(unset)).toBeNull();
     expect(failedIds(serializeBrief(unset))).toEqual([]);

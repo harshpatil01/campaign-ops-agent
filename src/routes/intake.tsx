@@ -32,7 +32,7 @@ import {
   type ExtractedBrief,
   type ValidationCheck,
 } from "@/features/campaign-ops/brief";
-import { VALID_FORM, serializeBrief, type BriefForm } from "@/features/campaign-ops/brief-form";
+import { VALID_FORM, marketMissing, serializeBrief, type BriefForm } from "@/features/campaign-ops/brief-form";
 import {
   DELIVERY_MESSAGE,
   MAX_BRIEF_LENGTH,
@@ -135,6 +135,11 @@ function Intake() {
   }, [phase, step, run, queueBrief, recordBlocked, send]);
 
   const start = () => {
+    // "Other" without a custom market never runs: send the visitor back to that field.
+    if (mode === "guided" && marketMissing(form)) {
+      document.getElementById("brief-market-other")?.focus();
+      return;
+    }
     // The guided form is sent as the same labeled brief text that paste mode uses.
     const source = mode === "guided" ? serializeBrief(form) : text;
     const brief = parseBrief(source);

@@ -42,10 +42,13 @@ export const MARKETS: readonly string[] = [
   OTHER_MARKET,
 ];
 
-// Rule: "Other" sends the visitor's own market text, or "Other" if they left it blank.
+// Rule: "Other" needs the visitor's own market text; the word "Other" is never sent.
+export function marketMissing(form: Pick<BriefForm, "market" | "marketOther">): boolean {
+  return form.market === OTHER_MARKET && oneLine(form.marketOther) === "";
+}
+
 export function marketValue(form: Pick<BriefForm, "market" | "marketOther">): string {
-  if (form.market !== OTHER_MARKET) return oneLine(form.market);
-  return oneLine(form.marketOther) || OTHER_MARKET;
+  return oneLine(form.market === OTHER_MARKET ? form.marketOther : form.market);
 }
 
 // The valid synthetic sample as form values; serializes to VALID_SAMPLE exactly.
