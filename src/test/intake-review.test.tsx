@@ -61,6 +61,22 @@ it("keeps offline sample playback and replay isolated from delivery and queue st
   expect(screen.queryByText("Owner review pending · simulated")).toBeNull();
   expect(send).not.toHaveBeenCalled();
   expect(screen.getByTestId("sample-state").textContent).toBe(initialState);
+  fireEvent.click(screen.getByRole("button", { name: "Restore Fjord & Field sample" }));
+  fireEvent.change(screen.getByLabelText(/Client/), { target: { value: "Edited sample" } });
+  fireEvent.change(screen.getByLabelText(/Additional notes/), { target: { value: "Edited notes" } });
+  fireEvent.click(screen.getByRole("button", { name: "Play sample walkthrough" }));
+  expect(screen.getByText("Extracted fields")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Restore Fjord & Field sample" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+  expect(screen.getByLabelText(/Client/)).toHaveValue("Fjord & Field");
+  expect(screen.getByLabelText(/Additional notes/)).toHaveValue("");
+  expect(screen.getByLabelText(/Total budget/)).toHaveValue(48000);
+  expect(screen.queryByText("Extracted fields")).toBeNull();
+  expect(screen.queryByText("Validation checks")).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("button", { name: "Play sample walkthrough" })).toBeEnabled();
+  expect(send).not.toHaveBeenCalled();
+  expect(screen.getByTestId("sample-state").textContent).toBe(initialState);
 });
 
 it("keeps the single sample booking separate after an accepted intake submission", async () => {

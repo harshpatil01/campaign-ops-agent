@@ -76,6 +76,19 @@ export function SampleWalkthrough({ onGoLive }: { onGoLive: () => void }) {
             setStage(0);
           }}
         >
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-w-full"
+            onClick={() => {
+              setForm(VALID_FORM);
+              setSnapshot(VALID_FORM);
+              setStage(-1);
+            }}
+          >
+            <RotateCw aria-hidden /> Restore Fjord &amp; Field sample
+          </Button>
           <BriefFormFields form={form} onChange={(next) => { setForm(next); setStage(-1); }} disabled={playing} />
           <Button type="submit" size="lg" className="w-full" disabled={playing}>
             {stage === LAST ? <RotateCw aria-hidden /> : <Play aria-hidden />}
