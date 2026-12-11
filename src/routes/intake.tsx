@@ -229,9 +229,11 @@ function Intake() {
             { id: "live" as const, name: "Live workflow", icon: Send },
             { id: "sample" as const, name: "Explore sample", icon: Compass },
           ].map((item) => (
-            <button
+            <Button
               key={item.id}
               type="button"
+              variant="ghost"
+              size="sm"
               disabled={running}
               aria-pressed={channel === item.id}
               onClick={() => setChannel(item.id)}
@@ -244,7 +246,7 @@ function Intake() {
             >
               <item.icon className="size-4" aria-hidden />
               {item.name}
-            </button>
+            </Button>
           ))}
         </div>
         <p className="text-xs text-muted-foreground">

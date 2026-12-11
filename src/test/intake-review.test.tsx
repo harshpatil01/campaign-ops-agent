@@ -30,6 +30,29 @@ afterEach(() => {
   send.mockReset();
 });
 
+it("keeps offline sample playback and replay isolated from delivery and queue state", async () => {
+  vi.useFakeTimers();
+  const IntakePage = Route.options.component;
+  if (!IntakePage) throw new Error("Intake page is missing");
+  render(<DemoProvider><IntakePage /><SampleState /></DemoProvider>);
+  const initialState = screen.getByTestId("sample-state").textContent;
+  fireEvent.click(screen.getByRole("button", { name: "Explore sample" }));
+  for (let replay = 0; replay < 2; replay += 1) {
+    fireEvent.click(screen.getByRole("button", {
+      name: replay === 0 ? "Play sample walkthrough" : "Replay walkthrough",
+    }));
+    for (let step = 0; step < 3; step += 1) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(900); });
+    }
+    expect(screen.getByText("Owner review pending · simulated")).toBeInTheDocument();
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByTestId("sample-state").textContent).toBe(initialState);
+    expect(screen.queryByRole("link", LINK)).toBeNull();
+    expect(screen.queryByText(/Submission ID/)).toBeNull();
+    expect(screen.queryByText("Added to the public demo log")).toBeNull();
+  }
+});
+
 it("keeps the single sample booking separate after an accepted intake submission", async () => {
   vi.useFakeTimers();
   send.mockResolvedValue({ ok: true, submissionId: "SUB-0007", publicLog: true });
