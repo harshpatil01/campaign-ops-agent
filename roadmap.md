@@ -9,3 +9,8 @@
 - [x] Document the no-cost offline path and its boundaries.
 - [x] Verify extraction, validation, prepared booking, simulated review, KPI and replay without n8n.
 - [x] Check automatic build status and save changes.
+
+## Structured offline sample
+- [x] Reuse the guided form and keep playback local.
+- [x] Verify form choices, validation, KPI, replay and zero submission requests.
+- [x] Confirm build and save sample-only changes.

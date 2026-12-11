@@ -9,7 +9,7 @@ All brands, campaigns, budgets, dates, and results are synthetic. No employer or
 
 ## Product flow
 
-**No-cost sample path:** in Brief intake, choose **Explore sample** and play the offline Fjord & Field walkthrough: extraction → validation → booking prepared → simulated owner review pending. The KPI remains visible, and **Replay walkthrough** restarts it. This path makes no n8n request, writes to neither sheet, assigns no submission ID, and shows no public-log link. It does not create a booking or request real review. **Live workflow** remains the default and keeps the consent-based submission flow below.
+**No-cost sample path:** in Brief intake, choose **Explore sample** to inspect or edit the same structured campaign form and field choices as Live workflow, prefilled with the fictional Fjord & Field values (the existing sample has no additional notes). Submit the sample form to play the offline walkthrough: extraction → validation → booking prepared → simulated owner review pending. Validation failures stop locally before booking preparation. The KPI remains visible, and **Replay walkthrough** restarts it. This path makes no n8n request, writes to neither sheet, assigns no submission ID, and shows no public-log link. It does not create a booking or request real review. **Live workflow** remains the default and keeps the consent-based submission flow below.
 
 1. **Brief intake:** fill in the guided form (prefilled with the valid Fjord & Field sample) or switch to **Paste a brief**, which also loads an intentionally invalid sample. The form is sent as the same labeled brief text.
 2. **Field extraction:** parse the brief's client, campaign, flight dates, budget, and placements with deterministic rules.

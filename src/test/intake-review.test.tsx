@@ -37,6 +37,9 @@ it("keeps offline sample playback and replay isolated from delivery and queue st
   render(<DemoProvider><IntakePage /><SampleState /></DemoProvider>);
   const initialState = screen.getByTestId("sample-state").textContent;
   fireEvent.click(screen.getByRole("button", { name: "Explore sample" }));
+  expect(screen.getByLabelText(/Client/)).toHaveValue("Fjord & Field");
+  expect(screen.getByLabelText(/KPI/)).toHaveValue("1,200,000 impressions and target CTR of 0.8%");
+  expect(screen.getByLabelText(/Additional notes/)).toHaveValue("");
   for (let replay = 0; replay < 2; replay += 1) {
     fireEvent.click(screen.getByRole("button", {
       name: replay === 0 ? "Play sample walkthrough" : "Replay walkthrough",
@@ -51,6 +54,13 @@ it("keeps offline sample playback and replay isolated from delivery and queue st
     expect(screen.queryByText(/Submission ID/)).toBeNull();
     expect(screen.queryByText("Added to the public demo log")).toBeNull();
   }
+  fireEvent.change(screen.getByLabelText(/Total budget/), { target: { value: "1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Play sample walkthrough" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(900); });
+  expect(screen.getByRole("alert")).toHaveTextContent("Blocked at validation.");
+  expect(screen.queryByText("Owner review pending · simulated")).toBeNull();
+  expect(send).not.toHaveBeenCalled();
+  expect(screen.getByTestId("sample-state").textContent).toBe(initialState);
 });
 
 it("keeps the single sample booking separate after an accepted intake submission", async () => {
