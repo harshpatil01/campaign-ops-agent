@@ -51,7 +51,8 @@ export async function forwardBrief(text: string, options: ForwardOptions): Promi
 
   const send = options.fetchImpl ?? fetch;
   try {
-    const response = await send(N8N_INTAKE_URL, {
+    const endpoint = process.env["N8N_INTAKE_URL"]?.trim() || N8N_INTAKE_URL;
+    const response = await send(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", [N8N_AUTH_HEADER]: options.token },
       body: JSON.stringify({

@@ -43,3 +43,4 @@ use the editor.
 
 - `forwardBrief` forwards nothing without `publicLogConsent`, and the UI claims a public demo log entry only when the workflow response has `publicLogAppended: true` (ID from the response field `submission_id`). Why: consent is enforced server-side and success is never assumed.
 - Explore sample reuses BriefFormFields, prefills VALID_FORM, and runs a submitted form snapshot through pure rules in its own walkthrough, without server calls, queue mutations, submission IDs or public-log links. Why: offline exploration stays separate from real delivery and review.
+- Resolve `N8N_INTAKE_URL` inside `forwardBrief` from server-only runtime environment, falling back to the existing Cloud endpoint when unset or blank; never accept it from client input or return it. Why: local self-hosted configuration must preserve the published default and server boundary.

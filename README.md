@@ -38,6 +38,8 @@ This records one verified test only. The app does not provide ongoing integratio
 
 The browser calls a TanStack server function that validates the brief again before forwarding it to n8n. The webhook authentication token is read only from the server-side `N8N_CAMPAIGN_OPS_TOKEN` secret. It is never returned to the browser or included in client-visible configuration.
 
+The webhook endpoint is read on the server from `N8N_INTAKE_URL`. When unset or blank, it defaults to the existing Cloud production webhook, `https://harshpatil01.app.n8n.cloud/webhook/campaign-ops-intake`. Leave this setting unset for the published Lovable app to preserve its current setup. Neither the endpoint setting nor the token is exposed to browser code; do not use a `VITE_` prefix for either variable.
+
 For the deployed app, add that secret in **Lovable Project Settings → Secrets**, then publish so the live app receives the update. For local development, provide the same environment variable to the dev server. Do not commit credentials, webhook tokens, API keys, or spreadsheet IDs.
 
 ### Workflow response the app reads
@@ -78,6 +80,20 @@ bun run lint
 ```
 
 Set `N8N_CAMPAIGN_OPS_TOKEN` in the environment before testing delivery locally. Without it, the app returns an honest not-configured result and does not forward the brief.
+
+### Local self-hosted n8n
+
+Run both the local app and your local n8n instance on your computer. Start the app with these server-only environment settings (the token below is a placeholder; replace it locally with the token your existing webhook expects):
+
+```sh
+N8N_INTAKE_URL=http://localhost:5678/webhook/campaign-ops-intake \
+N8N_CAMPAIGN_OPS_TOKEN=replace-with-your-local-webhook-token \
+bun run dev
+```
+
+Restart the local app after changing these settings. The production webhook must be active in your local n8n instance and accept the existing `x-campaign-ops-token` header and payload. This configuration does not create or modify an n8n workflow or its Sheets destinations; submitting through Live workflow still runs whichever workflow you configure.
+
+The published Lovable app cannot reach your computer's `localhost`; this example is only for a locally running copy of the app. Keep the published app on the Cloud default. Explore sample remains entirely offline regardless of this setting.
 
 ## Project structure
 

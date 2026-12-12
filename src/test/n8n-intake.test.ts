@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INVALID_SAMPLE, VALID_SAMPLE } from "@/features/campaign-ops/brief";
 import { N8N_AUTH_HEADER, N8N_INTAKE_URL, forwardBrief } from "@/lib/n8n-intake.server";
@@ -8,6 +8,9 @@ const fetchReturning = (status: number) =>
   vi.fn<typeof fetch>(async () => new Response("{}", { status }));
 
 describe("n8n intake proxy", () => {
+  beforeEach(() => vi.stubEnv("N8N_INTAKE_URL", undefined));
+  afterEach(() => vi.unstubAllEnvs());
+
   it("forwards a valid brief to the webhook with the token header", async () => {
     const fetchImpl = fetchReturning(200);
     const result = await forwardBrief(VALID_SAMPLE, { token: TOKEN, publicLogConsent: true, fetchImpl });
@@ -15,6 +18,7 @@ describe("n8n intake proxy", () => {
     expect(result).toEqual({ ok: true, submissionId: null, publicLog: false });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const [url, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(url).toBe("https://harshpatil01.app.n8n.cloud/webhook/campaign-ops-intake");
     expect(url).toBe(N8N_INTAKE_URL);
     expect(init?.method).toBe("POST");
     expect(new Headers(init?.headers).get(N8N_AUTH_HEADER)).toBe(TOKEN);
@@ -23,6 +27,25 @@ describe("n8n intake proxy", () => {
       publicLogConsent: true,
       brief: { client: "Fjord & Field", campaign: "Winter Layers Launch" },
     });
+  });
+
+  it("uses the server-configured local endpoint without returning it", async () => {
+    const endpoint = "http://localhost:5678/webhook/campaign-ops-intake";
+    vi.stubEnv("N8N_INTAKE_URL", endpoint);
+    const fetchImpl = fetchReturning(200);
+    const result = await forwardBrief(VALID_SAMPLE, { token: TOKEN, publicLogConsent: true, fetchImpl });
+
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(endpoint);
+    expect(result).toEqual({ ok: true, submissionId: null, publicLog: false });
+    expect(JSON.stringify(result)).not.toContain(endpoint);
+  });
+
+  it("keeps the cloud default when the endpoint setting is blank", async () => {
+    vi.stubEnv("N8N_INTAKE_URL", "  ");
+    const fetchImpl = fetchReturning(200);
+    await forwardBrief(VALID_SAMPLE, { token: TOKEN, publicLogConsent: true, fetchImpl });
+
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe("https://harshpatil01.app.n8n.cloud/webhook/campaign-ops-intake");
   });
 
   it("never forwards a brief that fails validation", async () => {
