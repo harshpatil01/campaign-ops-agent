@@ -168,7 +168,11 @@ export function SampleWalkthrough({ onGoLive }: { onGoLive: () => void }) {
                   >
                     <span className="min-w-0">
                       <span className="block truncate">{placement.name}</span>
-                      <span className="block text-xs text-muted-foreground">{placement.format}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {placement.format}
+                        {placement.impressions !== null &&
+                          ` · ${placement.impressions.toLocaleString("en-US")} booked impressions`}
+                      </span>
                     </span>
                     <span className="shrink-0 font-mono text-xs">
                       {formatMoney(brief.currency, placement.budget)}

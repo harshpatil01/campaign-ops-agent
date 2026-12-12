@@ -6,14 +6,12 @@ import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FORMAT_FAMILIES, SUPPORTED_FORMATS, formatMoney } from "@/features/campaign-ops/brief";
+import { FORMAT_FAMILIES, formatMoney, sizesFor } from "@/features/campaign-ops/brief";
 import {
   MARKETS,
   MAX_PLACEMENTS,
@@ -22,6 +20,7 @@ import {
   allocation,
   marketMissing,
   removePlacement,
+  withFormat,
   type BriefForm,
   type PlacementRow,
 } from "@/features/campaign-ops/brief-form";
@@ -332,14 +331,14 @@ export function BriefFormFields({
                       <Trash2 aria-hidden />
                     </Button>
                   </div>
-                  <div className="mt-2 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-2">
+                  <div className="mt-2 grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <FieldLabel htmlFor={`placement-format-${row.id}`} required small>
                         Ad format
                       </FieldLabel>
                       <Select
                         value={row.format}
-                        onValueChange={(format) => setRow(row.id, { format })}
+                        onValueChange={(format) => setRow(row.id, withFormat(format))}
                       >
                         <SelectTrigger id={`placement-format-${row.id}`} className="bg-card">
                           <SelectValue placeholder="Choose a format">
@@ -348,18 +347,35 @@ export function BriefFormFields({
                         </SelectTrigger>
                         <SelectContent className="paper">
                           {FORMAT_FAMILIES.map((family) => (
-                            <SelectGroup key={family}>
-                              <SelectLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                                {family}
-                              </SelectLabel>
-                              {SUPPORTED_FORMATS.filter((format) =>
-                                format.startsWith(`${family} `),
-                              ).map((format) => (
-                                <SelectItem key={format} value={format}>
-                                  {format}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
+                            <SelectItem key={family} value={family}>
+                              {family}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <FieldLabel htmlFor={`placement-size-${row.id}`} required small>
+                        Size / variant
+                      </FieldLabel>
+                      {/* Remounts per format and ignores the empty value Radix emits while options swap. */}
+                      <Select
+                        key={row.format}
+                        value={row.size}
+                        onValueChange={(size) => {
+                          if (size) setRow(row.id, { size });
+                        }}
+                      >
+                        <SelectTrigger id={`placement-size-${row.id}`} className="bg-card">
+                          <SelectValue placeholder="Choose a size">
+                            {row.size || undefined}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent className="paper">
+                          {sizesFor(row.format).map((size) => (
+                            <SelectItem key={size} value={size}>
+                              {size}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -379,6 +395,22 @@ export function BriefFormFields({
                         placeholder="e.g. 24000"
                         className="bg-card tabular-nums"
                         required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <FieldLabel htmlFor={`placement-impressions-${row.id}`} optional small>
+                        Booked impressions
+                      </FieldLabel>
+                      <Input
+                        id={`placement-impressions-${row.id}`}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        step={1}
+                        value={row.impressions}
+                        onChange={(event) => setRow(row.id, { impressions: event.target.value })}
+                        placeholder="e.g. 600000"
+                        className="bg-card tabular-nums"
                       />
                     </div>
                   </div>

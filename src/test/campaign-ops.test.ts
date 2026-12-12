@@ -6,6 +6,7 @@ import {
   INVALID_SAMPLE,
   SUPPORTED_FORMATS,
   VALID_SAMPLE,
+  sizesFor,
   isValid,
   parseBrief,
   validateBrief,
@@ -15,6 +16,8 @@ import {
   VALID_FORM,
   marketMissing,
   addPlacement,
+  impressionsValue,
+  withFormat,
   allocation,
   removePlacement,
   serializeBrief,
@@ -66,14 +69,36 @@ describe("brief validation", () => {
   });
 
   it("accepts every offered format and still blocks other families", () => {
-    const withFormat = (format: string) =>
-      VALID_SAMPLE.replace("| Display 970x250 |", `| ${format} |`);
+    const withFormat = (format: string) => {
+      const [family = "", ...size] = format.split(" ");
+      return VALID_SAMPLE.replace(
+        "Format: Display | Size: 970x250",
+        `Format: ${family} | Size: ${size.join(" ")}`,
+      );
+    };
     for (const format of SUPPORTED_FORMATS) {
       expect(failedIds(withFormat(format))).toEqual([]);
     }
     for (const format of ["Audio 30s", "Social story", "Display 1x1", "Video 60s"]) {
       expect(failedIds(withFormat(format))).toEqual(["formats"]);
     }
+  });
+
+  it("still reads pasted placements in the older combined format, without impressions", () => {
+    const brief = parseBrief(
+      VALID_SAMPLE.replace(/^- (.+?) \| Format: (\S+) \| Size: (\S+) \| Budget: ([^|]+?) \|.*$/gm, "- $1 | $2 $3 | $4"),
+    );
+    expect(brief.placements).toEqual([
+      { name: "Homepage billboard", format: "Display 970x250", budget: 24000, impressions: null },
+      { name: "Category sponsored tiles", format: "Native tile", budget: 14000, impressions: null },
+      { name: "Pre-roll video", format: "Video 15s", budget: 10000, impressions: null },
+    ]);
+  });
+
+  it("blocks a placement whose size is missing", () => {
+    expect(failedIds(VALID_SAMPLE.replace("Format: Video | Size: 15s", "Format: Video"))).toEqual([
+      "formats",
+    ]);
   });
 
   it("uses a demo date before the sample flight starts", () => {
@@ -84,6 +109,47 @@ describe("brief validation", () => {
 describe("guided form", () => {
   it("serializes the valid sample form to the exact brief text the parser and n8n consume", () => {
     expect(serializeBrief(VALID_FORM)).toBe(VALID_SAMPLE);
+  });
+
+  it("sends format, size and budget with explicit labels for each placement", () => {
+    expect(serializeBrief(VALID_FORM)).toContain(
+      "- Pre-roll video | Format: Video | Size: 15s | Budget: EUR 10,000 | Booked impressions: 250,000",
+    );
+    expect(parseBrief(serializeBrief(VALID_FORM)).placements[2]).toEqual({
+      name: "Pre-roll video",
+      format: "Video 15s",
+      budget: 10000,
+      impressions: 250000,
+    });
+  });
+
+  it("offers only the sizes of the chosen format and never leaves the size blank", () => {
+    expect(sizesFor("Display")).toEqual(["970x250", "300x250", "300x600", "728x90", "160x600", "320x50"]);
+    expect(sizesFor("Native")).toEqual(["tile", "in-feed"]);
+    expect(sizesFor("Video")).toEqual(["6s", "15s", "30s"]);
+    expect(withFormat("Video")).toEqual({ format: "Video", size: "6s" });
+    expect(addPlacement(VALID_FORM).placements[3]).toMatchObject({ format: "Display", size: "970x250" });
+  });
+
+  it("keeps booked impressions optional: blank is omitted and never blocks", () => {
+    const blank = {
+      ...VALID_FORM,
+      placements: VALID_FORM.placements.map((row) => ({ ...row, impressions: "" })),
+    };
+    const text = serializeBrief(blank);
+    expect(text).not.toContain("Booked impressions");
+    expect(parseBrief(text).placements.map((row) => row.impressions)).toEqual([null, null, null]);
+    expect(failedIds(text)).toEqual([]);
+    expect(impressionsValue("1200.5")).toBeNull();
+    expect(impressionsValue(" 600000 ")).toBe(600000);
+  });
+
+  it("gives the sample booked impressions that sum to the 1,200,000 in its KPI", () => {
+    const total = parseBrief(VALID_SAMPLE).placements.reduce(
+      (sum, row) => sum + (row.impressions ?? 0),
+      0,
+    );
+    expect(total).toBe(1200000);
   });
 
   it("adds Additional notes only when notes are provided, on one line that cannot override fields", () => {

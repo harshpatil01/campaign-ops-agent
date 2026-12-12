@@ -19,10 +19,20 @@ export const SUPPORTED_FORMATS: readonly string[] = [
   "Video 30s",
 ];
 
+// Size / variant choices for one format family, e.g. Display -> 970x250.
+export function sizesFor(family: string): string[] {
+  return SUPPORTED_FORMATS.filter((format) => format.startsWith(`${family} `)).map((format) =>
+    format.slice(family.length + 1),
+  );
+}
+
 export interface Placement {
   name: string;
+  // Family and size joined, e.g. "Display 970x250".
   format: string;
   budget: number | null;
+  // Optional; null when the brief does not state it.
+  impressions: number | null;
 }
 
 export interface ExtractedBrief {
@@ -81,6 +91,35 @@ function parseMoney(text: string): { currency: string | null; amount: number | n
   };
 }
 
+// A placement line is "name | ..." followed by either the guided form's labeled
+// parts (Format, Size, Budget, optional Booked impressions) or the older plain
+// "Display 970x250 | EUR 24,000" parts that pasted briefs may still use.
+function parsePlacement(line: string): Placement {
+  const parts = line
+    .replace(/^[-*•]\s*/, "")
+    .split("|")
+    .map((part) => part.trim());
+  const labeled = new Map<string, string>();
+  const plain: string[] = [];
+  for (const part of parts.slice(1)) {
+    const pair = /^([A-Za-z ]+):\s*(.*)$/.exec(part);
+    if (pair) labeled.set((pair[1] ?? "").trim().toLowerCase(), (pair[2] ?? "").trim());
+    else plain.push(part);
+  }
+  const family = labeled.get("format");
+  const format =
+    family === undefined
+      ? (plain.shift() ?? "")
+      : [family, labeled.get("size") ?? ""].filter(Boolean).join(" ");
+  const impressions = /^\d[\d,]*$/.exec(labeled.get("booked impressions") ?? "");
+  return {
+    name: parts[0] ?? "",
+    format,
+    budget: parseMoney(labeled.get("budget") ?? plain.shift() ?? "").amount,
+    impressions: impressions ? Number(impressions[0].replace(/,/g, "")) : null,
+  };
+}
+
 export function parseBrief(text: string): ExtractedBrief {
   const fields = new Map<string, string>();
   const placements: Placement[] = [];
@@ -90,15 +129,7 @@ export function parseBrief(text: string): ExtractedBrief {
     const line = raw.trim();
     if (!line) continue;
     if (inPlacements && /^[-*•]/.test(line)) {
-      const parts = line
-        .replace(/^[-*•]\s*/, "")
-        .split("|")
-        .map((part) => part.trim());
-      placements.push({
-        name: parts[0] ?? "",
-        format: parts[1] ?? "",
-        budget: parseMoney(parts[2] ?? "").amount,
-      });
+      placements.push(parsePlacement(line));
       continue;
     }
     const pair = /^([A-Za-z ]+):\s*(.*)$/.exec(line);
@@ -252,9 +283,9 @@ Market: Nordics
 Flight: 2026-12-10 to 2027-01-20
 Budget: EUR 48,000
 Placements:
-- Homepage billboard | Display 970x250 | EUR 24,000
-- Category sponsored tiles | Native tile | EUR 14,000
-- Pre-roll video | Video 15s | EUR 10,000`;
+- Homepage billboard | Format: Display | Size: 970x250 | Budget: EUR 24,000 | Booked impressions: 600,000
+- Category sponsored tiles | Format: Native | Size: tile | Budget: EUR 14,000 | Booked impressions: 350,000
+- Pre-roll video | Format: Video | Size: 15s | Budget: EUR 10,000 | Booked impressions: 250,000`;
 
 // Same brief, deliberately broken: end before start, unsupported format.
 export const INVALID_SAMPLE = `Client: Fjord & Field

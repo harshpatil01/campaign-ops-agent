@@ -1,13 +1,18 @@
 // Guided intake form: pure state and serialization into the labeled brief text
 // that parseBrief and the n8n workflow already read.
 
-import { SUPPORTED_FORMATS } from "./brief";
+import { FORMAT_FAMILIES, sizesFor } from "./brief";
 
 export interface PlacementRow {
   id: number;
   name: string;
+  // One of FORMAT_FAMILIES.
   format: string;
+  // One of sizesFor(format).
+  size: string;
   budget: string;
+  // Optional whole number; "" when not provided.
+  impressions: string;
 }
 
 export interface BriefForm {
@@ -65,9 +70,10 @@ export const VALID_FORM: BriefForm = {
   budget: "48000",
   notes: "",
   placements: [
-    { id: 1, name: "Homepage billboard", format: "Display 970x250", budget: "24000" },
-    { id: 2, name: "Category sponsored tiles", format: "Native tile", budget: "14000" },
-    { id: 3, name: "Pre-roll video", format: "Video 15s", budget: "10000" },
+    // Synthetic booked impressions; they sum to the 1,200,000 in the KPI.
+    { id: 1, name: "Homepage billboard", format: "Display", size: "970x250", budget: "24000", impressions: "600000" },
+    { id: 2, name: "Category sponsored tiles", format: "Native", size: "tile", budget: "14000", impressions: "350000" },
+    { id: 3, name: "Pre-roll video", format: "Video", size: "15s", budget: "10000", impressions: "250000" },
   ],
 };
 
@@ -76,8 +82,20 @@ export function addPlacement(form: BriefForm): BriefForm {
   const id = form.placements.reduce((max, row) => Math.max(max, row.id), 0) + 1;
   return {
     ...form,
-    placements: [...form.placements, { id, name: "", format: SUPPORTED_FORMATS[0] ?? "", budget: "" }],
+    placements: [...form.placements, { id, name: "", ...withFormat(FORMAT_FAMILIES[0] ?? ""), budget: "", impressions: "" }],
   };
+}
+
+// Rule: a size always belongs to its format, so picking a format selects that
+// format's first size and the size is never blank.
+export function withFormat(format: string): Pick<PlacementRow, "format" | "size"> {
+  return { format, size: sizesFor(format)[0] ?? "" };
+}
+
+// Rule: booked impressions are optional; only a whole number is ever sent.
+export function impressionsValue(value: string): number | null {
+  const text = value.trim();
+  return /^\d+$/.test(text) ? Number(text) : null;
 }
 
 // Rule: a brief always keeps at least one placement row.
@@ -119,7 +137,17 @@ export function serializeBrief(form: BriefForm): string {
   lines.push("Placements:");
   for (const row of form.placements) {
     const name = oneLine(row.name.replace(/\|/g, "/"));
-    lines.push(`- ${name} | ${row.format} | ${money(form.currency, row.budget)}`);
+    const parts = [
+      name,
+      `Format: ${row.format}`,
+      `Size: ${row.size}`,
+      `Budget: ${money(form.currency, row.budget)}`,
+    ];
+    const impressions = impressionsValue(row.impressions);
+    if (impressions !== null) {
+      parts.push(`Booked impressions: ${impressions.toLocaleString("en-US")}`);
+    }
+    lines.push(`- ${parts.join(" | ")}`);
   }
   return lines.join("\n");
 }

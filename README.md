@@ -49,6 +49,7 @@ The app reads two optional fields from the n8n webhook's JSON response and nothi
 ## Limitations
 
 - Brief parsing is deterministic and expects the sample's structured `Field: value` and placement format; it is not an AI parser.
+- Each guided placement is sent as `- Name | Format: Display | Size: 970x250 | Budget: EUR 24,000 | Booked impressions: 600,000`. Format, size and budget are required; booked impressions are optional and left out when blank. Pasted briefs may still use the older `- Name | Display 970x250 | EUR 24,000` line.
 - Queue, activity, and local approval decisions are not persisted.
 - The public demo log entry depends on the n8n workflow's public-append step; the app only reports what the workflow's response confirms.
 - Google Sheets approval is manual and is not synchronized with the browser demo.
