@@ -93,6 +93,9 @@ const STEPS = [
 function Intake() {
   const { recordBlocked } = useDemo();
   const [channel, setChannel] = useState<Channel>("live");
+  useEffect(() => {
+    if (window.location.hash === "#sample") setChannel("sample");
+  }, []);
   const [mode, setMode] = useState<Mode>("guided");
   const [form, setForm] = useState<BriefForm>(VALID_FORM);
   const [text, setText] = useState(VALID_SAMPLE);
@@ -525,3 +528,4 @@ function Intake() {
     </div>
   );
 }
+

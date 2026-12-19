@@ -1,13 +1,23 @@
 # Campaign Ops Agent
 
-An independently built portfolio learning prototype inspired by common advertising operations patterns. It turns a synthetic campaign brief into validated booking fields, sends valid briefs through a secure server-side n8n proxy, and keeps a human approval step explicit.
+A personal, AI-assisted advertising operations prototype. Check a brief for missing instructions, draft a follow-up email and prepare a placement sheet for human review. A separate synthetic demo shows how a booking can pass through n8n.
 
 - **Live app:** https://campaign-ops-agent.lovable.app
 - **Workflow repository:** https://github.com/harshpatil01/campaign-ops-agent-mvp
 
-All brands, campaigns, budgets, dates, and results are synthetic. No employer or client data is used, no business deployment is claimed, and nothing launches a campaign on a real advertising platform.
+All included examples use synthetic data. No employer or client data is used, no business deployment is claimed, and nothing launches a campaign on a real advertising platform.
 
-## Product flow
+## Try the private workspace
+
+- **Check a brief** (`/?workspace=check`). Choose **Try incomplete brief** to see a reversed flight, an unsupported video duration and a €1,000 allocation gap. Edit the clarification email before copying it. The app never sends email.
+- **Prepare a booking** (`/?workspace=prepare`). Enter one campaign using the guided form. Check the suggested campaign name, review creative requirements and download a draft CSV with one row per placement. CPM is the placement budget divided by booked impressions, multiplied by 1,000.
+- **Explore automation** (`/intake#sample`). Walk through a fictional submission offline. The separate live workflow is for fictional data only and requires consent to public logging.
+
+For pasted briefs, start with **Try valid brief** and edit the labelled lines. Use ISO dates, a three-letter budget currency and a line per placement, such as `- Homepage | Display 300x250 | EUR 7,000 | Booked impressions: 700000`. Impressions are optional. The checker uses explicit rules and the browser's local date. Unrecognised lines require review. Free-form prose, KPI feasibility and creative compliance need human judgement.
+
+Private reviews stay in page memory. The app does not send their contents to n8n, a language model or the public log. Editing inputs resets the review. Clearing the workspace does not erase copied text or downloaded files. Use fictional or redacted examples.
+
+## Product flow for the synthetic demo
 
 **No-cost sample path:** in Brief intake, choose **Explore sample** to inspect or edit the same structured campaign form and field choices as Live workflow, prefilled with the fictional Fjord & Field values (the existing sample has no additional notes). Submit the sample form to play the offline walkthrough: extraction → validation → booking prepared → simulated owner review pending. Validation failures stop locally before booking preparation. The KPI remains visible, and **Replay walkthrough** restarts it. This path makes no n8n request, writes to neither sheet, assigns no submission ID, and shows no public-log link. It does not create a booking or request real review. **Live workflow** remains the default and keeps the consent-based submission flow below.
 
@@ -17,7 +27,7 @@ All brands, campaigns, budgets, dates, and results are synthetic. No employer or
 4. **Delivery and public demo log:** before running, the visitor must tick a consent box confirming the brief is fictional and that accepted booking details will be visible in the public demo log. The server refuses to forward a brief without that consent. A valid brief is sent to n8n with `publicLogConsent: true`. The app shows **Added to the public demo log**, the submission ID, and an **Open public campaign log** link only when the workflow's response confirms the public append; otherwise it shows a plain accepted message. Blocked, failed, or unreachable submissions are never shown as logged. Review stays in the owner's private sheet, which is not linked or exposed.
 5. **Human approval:** the app demonstrates local approve/reject interactions, review notes, and an activity feed. Actual approval remains manual in Google Sheets; sheet decisions are not synced back to the app.
 
-The interface labels the experience as **Demo simulation** with **Synthetic data**. Queue, review, and activity state are in memory and reset on reload or with **Reset demo**.
+The demo interface labels the experience as **Demo simulation** with **Synthetic data**. Queue, review, and activity state are in memory and reset on reload or with **Reset demo**.
 
 ## Verified synthetic integration run
 
