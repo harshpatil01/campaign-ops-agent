@@ -1,19 +1,27 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Ban, CheckCircle2, Clock, Play, XCircle, type LucideIcon } from "lucide-react";
-
+import {
+  ArrowRight,
+  FileSearch,
+  CalendarPlus,
+  Play,
+  Check,
+  Clock3,
+  X,
+  ShieldCheck,
+  CalendarDays,
+  Globe2,
+  ChevronRight,
+} from "lucide-react";
 import { PrivateReview } from "@/components/ops/private-review";
 import { ActivityList } from "@/components/ops/activity-list";
-import { IntegrationCard } from "@/components/ops/integration-card";
-import { QueueTable } from "@/components/ops/queue-table";
-import { Panel, SyntheticTag } from "@/components/ops/status";
-import { WorkflowSteps, type WorkflowStep } from "@/components/ops/workflow-steps";
-import { Button } from "@/components/ui/button";
-import { briefFields, formatDate, formatMoney } from "@/features/campaign-ops/brief";
+import { BookingDrawer } from "@/components/ops/booking-drawer";
+import { StatusBadge } from "@/components/ops/status";
+import { formatDate, formatMoney } from "@/features/campaign-ops/brief";
 import { useDemo } from "@/features/campaign-ops/store";
 
 const description =
-  "Ad operations console prototype: brief intake, field extraction, validation and human approval, simulated in the browser with synthetic data.";
-
+  "Check an advertising brief, prepare a placement plan or practise reviewing a fictional campaign in your browser.";
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { workspace?: "check" | "prepare" } =>
     search["workspace"] === "check" || search["workspace"] === "prepare"
@@ -32,29 +40,6 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-function Kpi({
-  label,
-  value,
-  hint,
-  icon: Icon,
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  icon: LucideIcon;
-}) {
-  return (
-    <div className="bg-card px-4 py-4 sm:px-5">
-      <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-        <span>{label}</span>
-        <Icon className="size-3.5" aria-hidden />
-      </div>
-      <p className="mt-3 font-display text-5xl leading-none tabular-nums sm:text-6xl">{value}</p>
-      <p className="mt-2 text-xs text-muted-foreground">{hint}</p>
-    </div>
-  );
-}
-
 function Home() {
   const { workspace } = Route.useSearch();
   if (workspace) return <PrivateReview key={workspace} guided={workspace === "prepare"} />;
@@ -63,194 +48,278 @@ function Home() {
 
 function Overview() {
   const { state } = useDemo();
-  const count = (status: string) =>
-    state.bookings.filter((booking) => booking.status === status).length;
-  const focus = state.bookings.find((booking) => booking.status === "pending") ?? state.bookings[0];
-
-  const steps: WorkflowStep[] = focus
-    ? [
-        { label: "Brief intake", caption: `Received ${focus.receivedAt}`, state: "done" },
-        {
-          label: "Field extraction",
-          caption: `${briefFields(focus.brief).filter((field) => field.value !== null).length} fields extracted`,
-          state: "done",
-        },
-        {
-          label: "Validation",
-          caption: `${focus.checks.filter((check) => check.status === "pass").length} of ${focus.checks.length} checks passed`,
-          state: "done",
-        },
-        focus.status === "pending"
-          ? { label: "Demo review", caption: "Waiting for simulated review", state: "waiting" }
-          : focus.status === "approved"
-            ? {
-                label: "Demo review",
-                caption: `Demo approved ${focus.decidedAt ?? ""}`,
-                state: "done",
-              }
-            : {
-                label: "Demo review",
-                caption: `Demo rejected ${focus.decidedAt ?? ""}`,
-                state: "failed",
-              },
-      ]
-    : [];
-
+  const [openedEpoch, setOpen] = useState<number | null>(null);
+  const booking = state.bookings[0]!;
+  const { brief, status, checks } = booking;
+  const total = brief.budget ?? 0;
+  const money = (amount: number | null) =>
+    formatMoney(brief.currency, amount).replace(/^EUR /, "€");
+  const impressions = brief.placements.reduce((sum, p) => sum + (p.impressions ?? 0), 0);
+  const stages = [
+    ["Brief received", booking.receivedAt],
+    ["Fields extracted", brief.placements.length + " placements identified"],
+    [
+      "Validation complete",
+      checks.filter((c) => c.status === "pass").length + " of " + checks.length + " checks passed",
+    ],
+    [
+      status === "pending"
+        ? "Awaiting approval"
+        : status === "approved"
+          ? "Booking approved"
+          : "Booking rejected",
+      booking.decidedAt ?? "Ready for your review",
+    ],
+  ];
   return (
-    <div className="space-y-5">
-      <header className="space-y-3 pb-2 pt-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.17em] text-brand-strong">
-          Campaign Ops Agent
-        </p>
-        <h1 className="font-display text-5xl leading-none tracking-tight sm:text-6xl">
-          From brief to booking
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Check a brief privately or explore the booking workflow with fictional data.
-        </p>
-      </header>
-      <nav aria-label="Start a task" className="grid gap-3 md:grid-cols-3">
-        <Link
-          to="/"
-          search={{ workspace: "check" }}
-          className="rounded-xl bg-primary p-5 text-primary-foreground transition hover:opacity-90"
-        >
-          <span className="flex items-center justify-between font-mono text-xs">
-            01 / PRIVATE <ArrowRight size={18} />
-          </span>
-          <span className="mt-4 block font-display text-3xl leading-tight">Check a brief</span>
-          <span className="mt-2 block text-sm">Spot gaps and draft a clarification email.</span>
-        </Link>
-        <Link
-          to="/"
-          search={{ workspace: "prepare" }}
-          className="rounded-xl border bg-card p-5 transition hover:border-brand"
-        >
-          <span className="flex items-center justify-between font-mono text-xs text-brand-strong">
-            02 / PRIVATE <ArrowRight size={18} />
-          </span>
-          <span className="mt-4 block font-display text-3xl leading-tight">Prepare a booking</span>
-          <span className="mt-2 block text-sm text-muted-foreground">
-            Build a placement plan and export a draft CSV.
-          </span>
-        </Link>
-        <a
-          href="/intake#sample"
-          className="rounded-xl border bg-card p-5 transition hover:border-warning"
-        >
-          <span className="flex items-center justify-between font-mono text-xs text-warning-strong">
-            03 / OFFLINE DEMO <Play size={16} />
-          </span>
-          <span className="mt-4 block font-display text-3xl leading-tight">Explore automation</span>
-          <span className="mt-2 block text-sm text-muted-foreground">
-            Follow a sample brief through validation and review.
-          </span>
-        </a>
-      </nav>
-      <div className="flex items-center justify-between gap-2 pt-2">
-        <h2 className="font-display text-3xl">Demo activity</h2>
-        <SyntheticTag />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="stage-grid flex flex-col overflow-hidden rounded-lg border border-border bg-card lg:col-span-2">
-          <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 sm:px-5">
-            <h2 className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              {focus ? `Workflow · ${focus.id} ${focus.brief.client ?? ""}` : "Workflow"}
-            </h2>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-brand-strong">
-              <span
-                className="size-1.5 rounded-full bg-brand motion-safe:animate-pulse"
-                aria-hidden
-              />
-              Demo simulation
-            </span>
-          </header>
-          {focus ? (
-            <p className="px-4 pt-6 font-display text-3xl leading-tight sm:px-5 sm:text-4xl">
-              {focus.brief.campaign}
-            </p>
-          ) : null}
-          <div className="flex-1 px-4 pb-6 pt-8 sm:px-5">
-            <WorkflowSteps steps={steps} label="Workflow progress" />
+    <>
+      <section className="ops-hero">
+        <div>
+          <p className="ops-eyebrow">
+            <ShieldCheck size={16} />
+            Private workspace
+          </p>
+          <h1>From brief to booking</h1>
+          <p className="ops-lede">
+            Catch missing details, draft a follow-up email and turn an advertising brief into a
+            booking plan.
+          </p>
+          <div className="ops-actions">
+            <Link className="ops-btn" to="/" search={{ workspace: "check" }}>
+              <FileSearch size={18} />
+              Check a brief
+            </Link>
+            <Link className="ops-btn secondary" to="/" search={{ workspace: "prepare" }}>
+              <CalendarPlus size={18} />
+              Prepare a booking
+            </Link>
           </div>
-          {focus ? (
-            <p className="border-t border-border px-4 py-2.5 font-mono text-[11px] text-muted-foreground sm:px-5">
-              {formatDate(focus.brief.startDate)} – {formatDate(focus.brief.endDate)} ·{" "}
-              {formatMoney(focus.brief.currency, focus.brief.budget)} ·{" "}
-              {focus.brief.placements.length} placements
-            </p>
-          ) : null}
-        </section>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto]">
-          <div className="paper flex flex-col justify-between gap-6 rounded-lg bg-warning p-4 sm:p-5">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em]">Sample review</p>
-              <p className="mt-2 font-display text-3xl leading-[1.05]">
-                Would you approve this booking?
-              </p>
-            </div>
-            <Button asChild size="sm" className="self-start">
-              <Link to="/queue">
-                <Play aria-hidden /> Review a booking
-              </Link>
-            </Button>
-          </div>
-          <IntegrationCard />
         </div>
+        <CampaignArt />
+      </section>
+      <div className="ops-heading">
+        <h2>Campaign demo</h2>
+        <span>Synthetic data</span>
+        <Link to="/intake">
+          <Play size={14} fill="currentColor" />
+          Explore automation
+        </Link>
       </div>
-
-      <div className="paper grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
-        <Kpi label="Demo pending" value={count("pending")} hint="Sample review only" icon={Clock} />
-        <Kpi
-          label="Demo approved"
-          value={count("approved")}
-          hint="Simulated this session"
-          icon={CheckCircle2}
-        />
-        <Kpi
-          label="Demo rejected"
-          value={count("rejected")}
-          hint="Simulated this session"
-          icon={XCircle}
-        />
-        <Kpi
-          label="Blocked at validation"
-          value={state.blockedCount}
-          hint="Not submitted"
-          icon={Ban}
-        />
+      <div className="ops-layout">
+        <section className="ops-card">
+          <div className="ops-row">
+            <div className="ops-client">
+              <span>F&amp;F</span>
+              <div>
+                <h3>{brief.campaign}</h3>
+                <p>
+                  {brief.client} · {booking.id}
+                </p>
+              </div>
+            </div>
+            <StatusBadge status={status} />
+          </div>
+          <div className="ops-details">
+            <span>
+              <CalendarDays />
+              {formatDate(brief.startDate)} – {formatDate(brief.endDate)}
+            </span>
+            <span>
+              <Globe2 />
+              {brief.market}
+            </span>
+          </div>
+          <dl className="ops-metrics">
+            {[
+              ["Total budget", money(total)],
+              ["Booked impressions", impressions.toLocaleString("en-US")],
+              ["Placements", brief.placements.length],
+            ].map(([label, val]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{val}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="ops-row">
+            <h4>Budget allocation</h4>
+            <span className="ops-match">
+              <Check size={14} />
+              Fully allocated
+            </span>
+          </div>
+          <div className="ops-bar-chart" aria-hidden="true">
+            {brief.placements.map((p) => (
+              <i key={p.name} style={{ flex: p.budget ?? 0 }} />
+            ))}
+          </div>
+          <ul className="ops-breakdown">
+            {brief.placements.map((p) => (
+              <li key={p.name}>
+                <i />
+                {p.name}
+                <strong>{money(p.budget)}</strong>
+                <span>{total ? Math.round(((p.budget ?? 0) / total) * 100) : 0}%</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="ops-card ops-progress">
+          <h3>Booking progress</h3>
+          <ol>
+            {stages.map(([label, caption], i) => {
+              const Icon =
+                i < 3 || status === "approved" ? Check : status === "pending" ? Clock3 : X;
+              return (
+                <li key={label} className={i === 3 ? status : ""}>
+                  <span>
+                    <Icon size={16} strokeWidth={2.6} />
+                  </span>
+                  <div>
+                    <h4>{label}</h4>
+                    <p>{caption}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <button className="ops-btn" onClick={() => setOpen(state.epoch)}>
+            {status === "pending" ? "Review booking" : "View decision"}
+            <ArrowRight size={17} />
+          </button>
+        </section>
       </div>
-
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel
-          title="Demo review queue"
-          className="xl:col-span-2"
-          action={
-            <Link
-              to="/queue"
-              className="inline-flex items-center gap-1 rounded text-xs font-medium text-brand-strong hover:underline"
-            >
-              View all <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          }
-        >
-          <QueueTable compact bookings={state.bookings.slice(0, 5)} />
-        </Panel>
-        <Panel
-          title="Recent activity"
-          action={
-            <Link
-              to="/activity"
-              className="inline-flex items-center gap-1 rounded text-xs font-medium text-brand-strong hover:underline"
-            >
-              View all <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          }
-        >
-          <ActivityList entries={state.activity.slice(0, 5)} />
-        </Panel>
+      <div className="ops-heading">
+        <h2>Recent activity</h2>
+        <Link to="/activity">
+          View all
+          <ChevronRight size={16} />
+        </Link>
       </div>
-    </div>
+      <div className="ops-card ops-history">
+        <ActivityList entries={state.activity.slice(0, 3)} />
+      </div>
+      <BookingDrawer
+        bookingId={openedEpoch === state.epoch ? booking.id : null}
+        onClose={() => setOpen(null)}
+      />
+    </>
+  );
+}
+// Original vector artwork for a fictional outdoor campaign.
+function CampaignArt() {
+  return (
+    <svg className="ops-art" viewBox="0 0 510 290" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x2="0" y2="1">
+          <stop stopColor="#7472ef" />
+          <stop offset=".54" stopColor="#ffa598" />
+          <stop offset="1" stopColor="#ffd7a3" />
+        </linearGradient>
+        <linearGradient id="slope" x2=".3" y2="1">
+          <stop stopColor="#7160ca" />
+          <stop offset="1" stopColor="#272364" />
+        </linearGradient>
+        <clipPath id="frame">
+          <rect width="302" height="178" rx="8" />
+        </clipPath>
+        <pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1" fill="#756dd9" opacity=".3" />
+        </pattern>
+        <g id="tree">
+          <path d="M0 0l-4 12 2-1-5 10 4-2-6 12 8-2v5h2v-5l8 2-6-12 4 2-5-10 2 1Z" />
+        </g>
+      </defs>
+      <rect x="26" width="465" height="290" fill="url(#dots)" />
+      <g transform="translate(101 53) rotate(7 151 89)">
+        <rect x="13" y="-3" width="325" height="200" rx="14" fill="#a49afa" />
+        <rect x="4" y="6" width="322" height="194" rx="13" fill="#6457dc" />
+      </g>
+      <g transform="translate(92 54) rotate(-6 151 89)">
+        <rect x="-9" y="-9" width="320" height="196" rx="15" fill="white" />
+        <g clipPath="url(#frame)">
+          <rect width="302" height="178" fill="url(#sky)" />
+          <circle cx="210" cy="67" r="32" fill="#fff1bc" />
+          <path
+            d="M0 88L41 58 64 79 90 60 127 92 162 62 197 99 235 74 246 81 286 38 310 56V180H0"
+            fill="#b279b5"
+          />
+          <path
+            d="M0 84L41 73 69 93 86 82 110 96 166 48 183 68 191 64 224 99 273 71 306 88V180H0"
+            fill="url(#slope)"
+          />
+          <path d="M166 48l-10 23 10-6 7 11 2-12 12 10-5-6 9-4-8 4Z" fill="#ffd7cf" />
+          <path d="M0 78Q45 80 98 114L138 119 188 130 260 107 306 108V180H0" fill="#433b94" />
+          <path d="M0 125Q102 114 186 129T308 124V180H0" fill="#a7a3ff" />
+          <path d="M0 153L145 136 89 134 194 130 142 134 172 136 67 156Z" fill="#ffdacc" />
+          <g fill="#24225e">
+            <path d="M0 95L49 123 126 134 78 145 0 153ZM302 87L221 125 183 139 258 151 302 150Z" />
+            {Array.from({ length: 34 }, (_, i) => {
+              const a = i % 17,
+                scale = 0.35 + ((i * 17) % 11) / 14;
+              return (
+                <use
+                  key={i}
+                  href="#tree"
+                  transform={`translate(${i < 17 ? a * 5 : 302 - a * 5} ${100 + a * 1.9 - scale * 26}) scale(${scale})`}
+                />
+              );
+            })}
+          </g>
+          <path d="M0 152Q72 169 143 162T302 136V180H0" fill="#141541" />
+          <g fill="#141541">
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <use
+                key={i}
+                href="#tree"
+                transform={`translate(${300 - i * 9} ${78 + i * 10}) scale(${2.5 - i * 0.29})`}
+              />
+            ))}
+          </g>
+          <path d="M20 30l8-13 9 13h-5l-4-6-3 6Zm12-10 4-6 10 16h-5Z" fill="white" />
+          <text x="51" y="29" fontSize="12" fontWeight="700" fill="white" letterSpacing="1.5">
+            FJORD &amp; FIELD
+          </text>
+          <text x="94" y="163" fontSize="10" fontWeight="600" letterSpacing="2" fill="white">
+            WINTER LAYERS
+          </text>
+        </g>
+      </g>
+      <g transform="translate(42 163)">
+        <rect width="94" height="73" rx="12" fill="white" />
+        <g fill="#6554e8">
+          {[17, 31, 24, 44, 37].map((h, i) => (
+            <rect
+              key={i}
+              x={14 + 14 * i}
+              y={57 - h}
+              width="9"
+              height={h}
+              rx="3"
+              opacity={0.45 + i * 0.13}
+            />
+          ))}
+        </g>
+      </g>
+      <g transform="translate(406 53)">
+        <circle r="30" fill="white" />
+        <circle r="22" fill="#167e69" />
+        <path
+          d="M-10 0l7 7 13-14"
+          stroke="white"
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+      <path
+        d="M358 177l18 57 10-19 20 24 11-10-21-23 21-6Z"
+        fill="#5042ce"
+        stroke="white"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
