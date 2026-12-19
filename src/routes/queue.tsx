@@ -5,7 +5,7 @@ import { Panel, SyntheticTag } from "@/components/ops/status";
 import { useDemo } from "@/features/campaign-ops/store";
 
 const description =
-  "Sample bookings for simulated review only, separate from intake submissions and Google Sheets.";
+  "Sample bookings for simulated review only, with fictional campaign data.";
 
 export const Route = createFileRoute("/queue")({
   head: () => ({
@@ -31,13 +31,13 @@ function QueuePage() {
         <div className="space-y-2">
           <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl">Demo review queue</h1>
           <p className="text-sm text-muted-foreground">
-            Sample simulation only. This queue is not connected to intake submissions or Google Sheets.
+            Review a fictional booking. Edits in the brief walkthrough stay separate.
           </p>
         </div>
         <SyntheticTag />
       </div>
       <p className="text-sm text-muted-foreground">
-        Visitors cannot approve live submissions here. The owner reviews them manually in Google Sheets.
+        Open the booking to approve it or explain why it needs changes. Decisions stay in this tab.
       </p>
       <Panel
         title={`${state.bookings.length} sample bookings`}
