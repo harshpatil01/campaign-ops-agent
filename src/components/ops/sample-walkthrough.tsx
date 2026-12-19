@@ -28,7 +28,7 @@ const STEPS = [
   { label: "Owner review", running: "Waiting", done: "Pending, simulated" },
 ] as const;
 
-export function SampleWalkthrough({ onGoLive }: { onGoLive: () => void }) {
+export function SampleWalkthrough() {
   // -1 is the start state; LAST is the resting "owner review pending" state.
   const [stage, setStage] = useState(-1);
   const [form, setForm] = useState(VALID_FORM);
@@ -95,7 +95,7 @@ export function SampleWalkthrough({ onGoLive }: { onGoLive: () => void }) {
             {playing ? "Playing walkthrough" : stage === LAST ? "Replay walkthrough" : "Play sample walkthrough"}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Simulated walkthrough of fictional data. Nothing is sent to n8n or written to any sheet.
+            Use fictional data. This simulation sends no brief and creates no booking.
           </p>
         </form>
       </Panel>
@@ -121,7 +121,7 @@ export function SampleWalkthrough({ onGoLive }: { onGoLive: () => void }) {
           </div>
         </Panel>
 
-        {blocked && (<p role="alert" className="rounded-lg border border-destructive/40 bg-danger-soft px-4 py-3 text-sm">Blocked at validation. Fix the sample fields and replay; nothing was submitted.</p>)}
+        {blocked && (<p role="alert" className="rounded-lg border border-destructive/40 bg-danger-soft px-4 py-3 text-sm">Blocked at validation. Fix the sample fields and replay. Nothing was submitted.</p>)}
 
         {stage === LAST && (
           <div
@@ -132,11 +132,10 @@ export function SampleWalkthrough({ onGoLive }: { onGoLive: () => void }) {
             <div className="min-w-0 space-y-1">
               <p className="text-sm font-semibold">Owner review pending · simulated</p>
               <p className="text-sm text-muted-foreground">
-                Walkthrough complete. No brief was submitted, no log entry exists, and no one is
-                reviewing it.
+                Walkthrough complete. Practise approving or rejecting a separate sample booking in the demo queue.
               </p>
-              <Button type="button" size="sm" variant="outline" className="mt-1.5" onClick={onGoLive}>
-                Try the live workflow <ArrowRight aria-hidden />
+              <Button asChild size="sm" variant="outline" className="mt-1.5">
+                <a href="/queue">Explore the demo queue <ArrowRight aria-hidden /></a>
               </Button>
             </div>
           </div>

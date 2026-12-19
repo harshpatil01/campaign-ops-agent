@@ -185,14 +185,14 @@ function Overview() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto]">
           <div className="paper flex flex-col justify-between gap-6 rounded-lg bg-warning p-4 sm:p-5">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em]">Live integration</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em]">Sample review</p>
               <p className="mt-2 font-display text-3xl leading-[1.05]">
-                Submit a fictional brief with consent.
+                Would you approve this booking?
               </p>
             </div>
             <Button asChild size="sm" className="self-start">
-              <Link to="/intake">
-                <Play aria-hidden /> Start with a brief
+              <Link to="/queue">
+                <Play aria-hidden /> Review a booking
               </Link>
             </Button>
           </div>
