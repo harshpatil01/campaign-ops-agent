@@ -223,11 +223,11 @@ export function PrivateReview({ guided }: { guided: boolean }) {
   }
   const check = () => inspect(guided ? serializeBrief(form) : source);
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
+    <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/" search={{}} className="flex items-center gap-2 text-sm">
           <ArrowLeft size={16} />
-          Campaign Ops Agent
+          Back to workspace
         </Link>
         <Button variant="outline" size="sm" onClick={clear}>
           Clear workspace
@@ -242,8 +242,7 @@ export function PrivateReview({ guided }: { guided: boolean }) {
           {guided ? "Prepare a booking" : "Check a campaign brief"}
         </h1>
         <p className={hint}>
-          This tool checks your input in this tab. No submission to n8n or the public log. Leaving
-          clears your work. Use authorised data only.
+          Only this tab holds your work. Leaving clears the form and results. Use authorised data only.
         </p>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

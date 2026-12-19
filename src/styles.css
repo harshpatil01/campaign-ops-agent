@@ -31,7 +31,7 @@
 
 @theme inline {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
@@ -85,7 +85,7 @@
 :root {
   /* Ink theme: the console's default surface. Light panels opt in with .paper below. */
   color-scheme: dark;
-  --radius: 0.375rem;
+  --radius: 0.65rem;
   --background: oklch(0.17 0.035 265);
   --foreground: oklch(0.95 0.012 85);
   --card: oklch(0.212 0.04 265);
@@ -128,39 +128,38 @@
 }
 
 @layer components {
-  /* Warm pale panel: rescopes the same tokens so everything inside reads dark-on-light. */
   .paper {
     color-scheme: light;
-    --background: oklch(0.955 0.014 85);
-    --foreground: oklch(0.2 0.045 265);
-    --card: oklch(0.975 0.011 85);
-    --card-foreground: oklch(0.2 0.045 265);
-    --popover: oklch(0.975 0.011 85);
-    --popover-foreground: oklch(0.2 0.045 265);
-    --primary: oklch(0.2 0.045 265);
-    --primary-foreground: oklch(0.96 0.012 85);
-    --secondary: oklch(0.925 0.016 85);
-    --secondary-foreground: oklch(0.2 0.045 265);
-    --muted: oklch(0.925 0.016 85);
-    --muted-foreground: oklch(0.44 0.035 265);
-    --accent: oklch(0.925 0.02 85);
-    --accent-foreground: oklch(0.2 0.045 265);
-    --destructive: oklch(0.5 0.2 20);
-    --destructive-foreground: oklch(0.975 0.011 85);
-    --border: oklch(0.2 0.045 265 / 14%);
-    --input: oklch(0.2 0.045 265 / 26%);
-    --ring: oklch(0.5 0.12 165);
-    --brand: oklch(0.62 0.14 165);
-    --brand-strong: oklch(0.38 0.09 168);
-    --brand-soft: oklch(0.91 0.065 162);
-    --warning: oklch(0.7 0.17 40);
-    --warning-strong: oklch(0.44 0.13 38);
-    --warning-soft: oklch(0.925 0.05 50);
-    --danger-soft: oklch(0.93 0.04 20);
+    --background: oklch(0.98 0.006 265);
+    --foreground: oklch(0.245 0.046 268);
+    --card: oklch(1 0 0);
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: oklch(0.49 0.212 282);
+    --primary-foreground: var(--card);
+    --secondary: oklch(0.95 0.014 275);
+    --secondary-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --muted-foreground: oklch(0.465 0.033 265);
+    --accent: oklch(0.93 0.028 277);
+    --accent-foreground: var(--foreground);
+    --destructive: oklch(0.49 0.2 22);
+    --destructive-foreground: var(--card);
+    --border: oklch(0.902 0.015 265);
+    --input: oklch(0.81 0.021 265);
+    --ring: oklch(0.65 0.16 280);
+    --brand: var(--primary);
+    --brand-strong: var(--primary);
+    --brand-soft: oklch(0.949 0.026 283);
+    --warning: oklch(0.75 0.152 63);
+    --warning-strong: oklch(0.48 0.12 60);
+    --warning-soft: oklch(0.958 0.052 82);
+    --danger-soft: oklch(0.94 0.034 20);
+    --success: oklch(0.445 0.091 173);
     color: var(--foreground);
   }
 }
-
 @keyframes signal-sweep {
   0% {
     transform: translateX(-100%);
@@ -230,7 +229,11 @@
 @utility stage-grid {
   background-image:
     linear-gradient(to right, var(--border) 1px, transparent 1px),
-    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--brand) 9%, transparent), transparent 60%);
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in oklab, var(--brand) 9%, transparent),
+      transparent 60%
+    );
   background-size:
     25% 100%,
     100% 100%;
@@ -246,5 +249,547 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     font-feature-settings: "tnum" 1;
+  }
+}
+
+/* Workspace layout */
+.ops-page {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+}
+.ops-width {
+  width: min(1152px, 92%);
+  margin-inline: auto;
+}
+.ops-top {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.ops-bar,
+.ops-logo,
+.ops-bar nav,
+.ops-bar a,
+.ops-reset,
+.ops-btn,
+.ops-actions,
+.ops-eyebrow,
+.ops-heading,
+.ops-heading a,
+.ops-row,
+.ops-client,
+.ops-details,
+.ops-details span,
+.ops-match,
+.ops-breakdown li,
+.ops-foot,
+.ops-foot span,
+.ops-secure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ops-bar,
+.ops-row,
+.ops-foot {
+  justify-content: space-between;
+}
+.ops-bar {
+  min-height: 74px;
+}
+.ops-logo {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.ops-logo span,
+.ops-client > span,
+.ops-progress li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ops-logo span {
+  width: 35px;
+  height: 35px;
+  background: var(--primary);
+  color: var(--card);
+  border-radius: 11px;
+}
+.ops-bar nav a,
+.ops-reset,
+.ops-secure {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  padding: 10px 13px;
+  border-radius: 9px;
+}
+.ops-bar nav a:hover,
+.ops-reset:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.ops-bar nav a[aria-current="page"],
+.ops-secure {
+  color: var(--primary);
+  background: var(--brand-soft);
+  font-weight: 600;
+}
+.ops-bar nav b {
+  background: var(--brand-soft);
+  color: var(--primary);
+  padding: 0 6px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.ops-reset {
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.ops-main {
+  flex: 1;
+  padding-block: 32px;
+}
+.ops-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 44px 48px;
+  background: linear-gradient(
+    110deg,
+    oklch(0.974 0.017 286),
+    oklch(0.945 0.032 282) 58%,
+    oklch(0.9 0.063 282)
+  );
+  border: 1px solid oklch(0.88 0.05 285);
+  border-radius: 22px;
+}
+.ops-art {
+  position: absolute;
+  height: 100%;
+  width: 44%;
+  right: 1.5%;
+  top: 0;
+  z-index: -1;
+  filter: drop-shadow(0 10px 10px oklch(0.33 0.1 269/0.13));
+}
+.ops-eyebrow {
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.ops-hero h1 {
+  font-size: clamp(35px, 4.35vw, 56px);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+  font-weight: 700;
+  margin: 14px 0;
+}
+.ops-lede {
+  font-size: 17px;
+  color: oklch(0.41 0.04 266);
+  line-height: 1.55;
+  max-width: min(53%, 465px);
+}
+.ops-actions {
+  margin-top: 26px;
+  gap: 12px;
+}
+.ops-btn {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  min-height: 46px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 4px oklch(0.25 0.08 260/0.09);
+  transition: filter 0.15s;
+}
+.ops-btn:hover {
+  filter: brightness(0.93);
+}
+.ops-btn.secondary {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+.ops-heading {
+  margin: 32px 0 16px;
+  gap: 12px;
+}
+.ops-heading h2 {
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.ops-heading span {
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  padding: 4px 9px;
+  border-radius: 7px;
+}
+.ops-heading a {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.ops-heading a:hover {
+  text-decoration: underline;
+}
+.ops-layout {
+  display: grid;
+  grid-template-columns: 1.62fr 1fr;
+  gap: 22px;
+}
+.ops-card {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: 0 3px 7px oklch(0.22 0.02 259/0.035);
+}
+.ops-client {
+  gap: 13px;
+}
+.ops-client > span {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: oklch(0.26 0.065 271);
+  color: white;
+  font:
+    italic 20px Georgia,
+    serif;
+  letter-spacing: -1px;
+}
+.ops-card h3 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.ops-card h4 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ops-client p,
+.ops-progress p,
+.ops-details,
+.ops-metrics dt,
+.ops-foot {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.ops-details {
+  margin: 17px 0;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.ops-details svg {
+  width: 15px;
+  height: 15px;
+}
+.ops-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 0.8fr;
+  padding: 18px 0;
+  margin-bottom: 21px;
+  border-block: 1px solid var(--border);
+}
+.ops-metrics div + div {
+  padding-left: clamp(14px, 2.4vw, 36px);
+  border-left: 1px solid var(--border);
+}
+.ops-metrics dd {
+  font-weight: 650;
+  font-size: clamp(20px, 2.2vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin-top: 5px;
+}
+.ops-match {
+  font-size: 12px;
+  color: var(--success);
+  gap: 4px;
+  font-weight: 600;
+}
+.ops-bar-chart {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 13px 0;
+}
+.ops-bar-chart i,
+.ops-breakdown i {
+  background: var(--primary);
+}
+.ops-bar-chart i:nth-child(2),
+.ops-breakdown li:nth-child(2) i {
+  background: oklch(0.7 0.126 183);
+}
+.ops-bar-chart i:nth-child(3),
+.ops-breakdown li:nth-child(3) i {
+  background: oklch(0.76 0.15 52);
+}
+.ops-breakdown li {
+  font-size: 14px;
+  min-height: 29px;
+  gap: 10px;
+}
+.ops-breakdown i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+.ops-breakdown strong {
+  font-weight: 600;
+  margin-left: auto;
+}
+.ops-breakdown span {
+  width: 40px;
+  text-align: right;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.ops-progress {
+  display: flex;
+  flex-direction: column;
+}
+.ops-progress ol {
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  margin: 23px 0 8px;
+}
+.ops-progress li {
+  display: flex;
+  gap: 14px;
+  position: relative;
+  min-height: 66px;
+}
+.ops-progress li > span {
+  width: 32px;
+  height: 32px;
+  background: oklch(0.94 0.04 170);
+  color: var(--success);
+  border-radius: 50%;
+}
+.ops-progress .pending > span {
+  background: var(--warning-soft);
+  color: var(--warning-strong);
+}
+.ops-progress .rejected > span {
+  background: var(--danger-soft);
+  color: var(--destructive);
+}
+.ops-progress li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 36px;
+  bottom: 4px;
+  border-left: 2px solid var(--border);
+}
+.ops-progress p,
+.ops-client p {
+  margin-top: 3px;
+}
+.ops-history {
+  padding: 7px;
+}
+.ops-foot {
+  padding-block: 22px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.ops-main .font-display,
+.paper .font-display {
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+.ops-main h1.font-display {
+  font-size: clamp(30px, 3.8vw, 42px);
+}
+.ops-main h2.font-display,
+.paper .font-display.text-3xl {
+  font-size: 23px;
+}
+.ops-page :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (max-width: 1020px) {
+  .ops-bar {
+    flex-wrap: wrap;
+    padding: 14px 0 10px;
+  }
+  .ops-bar nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .ops-hero {
+    padding: 32px;
+  }
+  .ops-layout {
+    gap: 14px;
+    grid-template-columns: 1.45fr 1fr;
+  }
+  .ops-card {
+    padding: 18px;
+  }
+  .ops-row {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 800px) {
+  .ops-layout {
+    grid-template-columns: 1fr;
+  }
+  .ops-art {
+    width: 38%;
+    right: 0;
+  }
+  .ops-lede {
+    max-width: 60%;
+    font-size: 15px;
+  }
+  .ops-hero h1 {
+    font-size: 34px;
+  }
+  .ops-actions {
+    gap: 8px;
+  }
+  .ops-btn {
+    font-size: 14px;
+    padding: 10px 13px;
+  }
+}
+@media (max-width: 680px) {
+  .ops-main {
+    padding: 18px 0;
+  }
+  .ops-hero {
+    padding: 24px 20px 14px;
+  }
+  .ops-art {
+    position: relative;
+    width: 100%;
+    height: 145px;
+    margin: 9px auto -6px;
+  }
+  .ops-lede {
+    max-width: 100%;
+  }
+  .ops-hero h1 {
+    font-size: clamp(26px, 7vw, 34px);
+    margin: 10px 0;
+  }
+  .ops-actions {
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .ops-actions a {
+    flex: auto;
+    font-size: 13px;
+    padding: 8px;
+    min-height: 43px;
+    gap: 5px;
+  }
+  .ops-bar nav {
+    justify-content: space-between;
+    gap: 1px;
+  }
+  .ops-bar nav a {
+    padding: 9px 4px;
+    font-size: clamp(11px, 3.15vw, 14px);
+  }
+  .ops-bar nav svg,
+  .ops-bar nav b,
+  .ops-heading span {
+    display: none;
+  }
+  .ops-reset,
+  .ops-secure {
+    font-size: 12px;
+    padding: 7px;
+    gap: 4px;
+  }
+  .ops-logo {
+    font-size: 16px;
+    gap: 6px;
+  }
+  .ops-logo span {
+    width: 29px;
+    height: 29px;
+    border-radius: 8px;
+  }
+  .ops-heading {
+    margin: 22px 0 12px;
+    gap: 5px;
+  }
+  .ops-heading h2 {
+    font-size: 18px;
+  }
+  .ops-heading a {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .ops-metrics dt {
+    font-size: 11px;
+  }
+  .ops-metrics dd {
+    font-size: 18px;
+  }
+  .ops-metrics div + div {
+    padding-left: 9px;
+  }
+  .ops-details {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .ops-client > span {
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
+  }
+  .ops-card h3 {
+    font-size: 17px;
+  }
+  .ops-breakdown li {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .ops-breakdown span {
+    width: 32px;
+  }
+  .ops-history {
+    padding: 0;
+  }
+  .ops-history li {
+    flex-wrap: wrap;
+  }
+  .ops-history time {
+    font-size: 10px;
+  }
+  .ops-foot {
+    font-size: 12px;
   }
 }
