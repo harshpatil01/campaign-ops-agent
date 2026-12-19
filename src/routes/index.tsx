@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Ban, CheckCircle2, Clock, Play, XCircle, type LucideIcon } from "lucide-react";
 
+import { PrivateReview } from "@/components/ops/private-review";
 import { ActivityList } from "@/components/ops/activity-list";
 import { IntegrationCard } from "@/components/ops/integration-card";
 import { QueueTable } from "@/components/ops/queue-table";
@@ -14,6 +15,10 @@ const description =
   "Ad operations console prototype: brief intake, field extraction, validation and human approval, simulated in the browser with synthetic data.";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { workspace?: "check" | "prepare" } =>
+    search["workspace"] === "check" || search["workspace"] === "prepare"
+      ? { workspace: search["workspace"] }
+      : {},
   head: () => ({
     meta: [
       { title: "Overview · Campaign Ops Agent" },
@@ -24,7 +29,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Overview,
+  component: Home,
 });
 
 function Kpi({
@@ -48,6 +53,12 @@ function Kpi({
       <p className="mt-2 text-xs text-muted-foreground">{hint}</p>
     </div>
   );
+}
+
+function Home() {
+  const { workspace } = Route.useSearch();
+  if (workspace) return <PrivateReview key={workspace} guided={workspace === "prepare"} />;
+  return <Overview />;
 }
 
 function Overview() {
@@ -87,22 +98,58 @@ function Overview() {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-x-8 gap-y-3 pb-2 pt-2 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-end">
-        <div>
-          <p className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="h-px w-8 bg-warning" aria-hidden />
-            Brief to booking · four stages
-          </p>
-          <h1 className="mt-3 font-display text-6xl leading-[0.9] tracking-tight sm:text-7xl lg:text-8xl">
-            Overview
-          </h1>
-        </div>
-        <div className="space-y-3 lg:pb-2">
-          <p className="text-sm text-muted-foreground">
-            Start with Guided intake to validate and submit a synthetic brief. Review in this console is a separate simulation.
-          </p>
-          <SyntheticTag />
-        </div>
+      <header className="space-y-3 pb-2 pt-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.17em] text-brand-strong">
+          Campaign Ops Agent
+        </p>
+        <h1 className="font-display text-5xl leading-none tracking-tight sm:text-6xl">
+          From brief to booking
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Check a brief privately or explore the booking workflow with fictional data.
+        </p>
+      </header>
+      <nav aria-label="Start a task" className="grid gap-3 md:grid-cols-3">
+        <Link
+          to="/"
+          search={{ workspace: "check" }}
+          className="rounded-xl bg-primary p-5 text-primary-foreground transition hover:opacity-90"
+        >
+          <span className="flex items-center justify-between font-mono text-xs">
+            01 / PRIVATE <ArrowRight size={18} />
+          </span>
+          <span className="mt-4 block font-display text-3xl leading-tight">Check a brief</span>
+          <span className="mt-2 block text-sm">Spot gaps and draft a clarification email.</span>
+        </Link>
+        <Link
+          to="/"
+          search={{ workspace: "prepare" }}
+          className="rounded-xl border bg-card p-5 transition hover:border-brand"
+        >
+          <span className="flex items-center justify-between font-mono text-xs text-brand-strong">
+            02 / PRIVATE <ArrowRight size={18} />
+          </span>
+          <span className="mt-4 block font-display text-3xl leading-tight">Prepare a booking</span>
+          <span className="mt-2 block text-sm text-muted-foreground">
+            Build a placement plan and export a draft CSV.
+          </span>
+        </Link>
+        <a
+          href="/intake#sample"
+          className="rounded-xl border bg-card p-5 transition hover:border-warning"
+        >
+          <span className="flex items-center justify-between font-mono text-xs text-warning-strong">
+            03 / OFFLINE DEMO <Play size={16} />
+          </span>
+          <span className="mt-4 block font-display text-3xl leading-tight">Explore automation</span>
+          <span className="mt-2 block text-sm text-muted-foreground">
+            Follow a sample brief through validation and review.
+          </span>
+        </a>
+      </nav>
+      <div className="flex items-center justify-between gap-2 pt-2">
+        <h2 className="font-display text-3xl">Demo activity</h2>
+        <SyntheticTag />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -138,9 +185,9 @@ function Overview() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto]">
           <div className="paper flex flex-col justify-between gap-6 rounded-lg bg-warning p-4 sm:p-5">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em]">Try the demo</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em]">Live integration</p>
               <p className="mt-2 font-display text-3xl leading-[1.05]">
-                Inspect a brief. Validate. Submit.
+                Submit a fictional brief with consent.
               </p>
             </div>
             <Button asChild size="sm" className="self-start">
@@ -154,19 +201,19 @@ function Overview() {
       </div>
 
       <div className="paper grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
-        <Kpi
-          label="Demo pending"
-          value={count("pending")}
-          hint="Sample review only"
-          icon={Clock}
-        />
+        <Kpi label="Demo pending" value={count("pending")} hint="Sample review only" icon={Clock} />
         <Kpi
           label="Demo approved"
           value={count("approved")}
           hint="Simulated this session"
           icon={CheckCircle2}
         />
-        <Kpi label="Demo rejected" value={count("rejected")} hint="Simulated this session" icon={XCircle} />
+        <Kpi
+          label="Demo rejected"
+          value={count("rejected")}
+          hint="Simulated this session"
+          icon={XCircle}
+        />
         <Kpi
           label="Blocked at validation"
           value={state.blockedCount}
