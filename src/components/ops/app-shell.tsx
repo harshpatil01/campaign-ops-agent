@@ -122,6 +122,12 @@ function AppSidebar({ pathname }: { pathname: string }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (router) => router.location.pathname });
   const { reset } = useDemo();
+  const local = useRouterState({
+    select: ({ location }) =>
+      location.pathname === "/" &&
+      (location.search.workspace === "check" || location.search.workspace === "prepare"),
+  });
+  if (local) return <main className="min-h-screen bg-background text-foreground">{children}</main>;
   const title = NAV.find((item) => item.to === pathname)?.title ?? "Campaign Ops Agent";
 
   return (
