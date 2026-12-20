@@ -1,23 +1,11 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  FileSearch,
-  CalendarPlus,
-  Play,
-  Check,
-  Clock3,
-  X,
-  ShieldCheck,
-  CalendarDays,
-  Globe2,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowRight, CalendarPlus, FileSearch, Inbox, Play, Plus, RotateCcw } from "lucide-react";
 import { PrivateReview } from "@/components/ops/private-review";
 import { ActivityList } from "@/components/ops/activity-list";
 import { BookingDrawer } from "@/components/ops/booking-drawer";
 import { StatusBadge } from "@/components/ops/status";
-import { formatDate, formatMoney } from "@/features/campaign-ops/brief";
+import { DEMO_DATE, formatDate, formatMoney, parseBrief, validateBrief } from "@/features/campaign-ops/brief";
 import { useDemo } from "@/features/campaign-ops/store";
 
 const description =
@@ -29,7 +17,7 @@ export const Route = createFileRoute("/")({
       : {},
   head: () => ({
     meta: [
-      { title: "Overview · Campaign Ops Agent" },
+      { title: "Booking desk · Campaign Ops Agent" },
       { name: "description", content: description },
       { property: "og:title", content: "Campaign Ops Agent" },
       { property: "og:description", content: description },
@@ -46,162 +34,143 @@ function Home() {
   return <Overview />;
 }
 
+const sample = `Client: Alder & Finch
+Campaign: City Breaks
+Objective: Awareness
+Market: Germany
+Flight: 2026-12-09 to 2026-12-31
+Budget: EUR 18,000
+Placements:
+- Travel guide | Format: Native | Size: in-feed | Budget: EUR 6,000 | Booked impressions: 300,000
+- Destination films | Format: Video | Size: 30s | Budget: EUR 12,000 | Booked impressions: 400,000`;
+
 function Overview() {
   const { state } = useDemo();
-  const [openedEpoch, setOpen] = useState<number | null>(null);
-  const booking = state.bookings[0]!;
-  const { brief, status, checks } = booking;
-  const total = brief.budget ?? 0;
+  return <Desk key={state.epoch} />;
+}
+
+function Desk() {
+  const { state, queueBrief, recordBlocked } = useDemo();
+  const [selected, select] = useState<string>();
+  const [opened, open] = useState<string | null>(null);
+  const [replay, repeat] = useState(0);
+  const pending = state.bookings.filter((b) => b.status === "pending");
+  const closed = state.bookings.filter((b) => b.status !== "pending");
+  const booking = state.bookings.find((b) => b.id === selected) ?? pending[0] ?? state.bookings[0]!;
+  const { id, brief, status, checks } = booking;
   const money = (amount: number | null) =>
     formatMoney(brief.currency, amount).replace(/^EUR /, "€");
-  const impressions = brief.placements.reduce((sum, p) => sum + (p.impressions ?? 0), 0);
-  const stages = [
-    ["Brief received", booking.receivedAt],
-    ["Fields extracted", brief.placements.length + " placements identified"],
-    [
-      "Validation complete",
-      checks.filter((c) => c.status === "pass").length + " of " + checks.length + " checks passed",
-    ],
-    [
-      status === "pending"
-        ? "Awaiting approval"
-        : status === "approved"
-          ? "Booking approved"
-          : "Booking rejected",
-      booking.decidedAt ?? "Ready for your review",
-    ],
-  ];
+  const total = brief.budget ?? 0;
+  const allocated = brief.placements.reduce((sum, p) => sum + (p.budget ?? 0), 0);
+  const impressions = brief.placements.every((p) => p.impressions !== null)
+    ? brief.placements.reduce((sum, p) => sum + (p.impressions ?? 0), 0)
+    : null;
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const extra = state.bookings.find((b) => b.brief.client === "Alder & Finch" && b.brief.campaign === "City Breaks");
+
+  function receive() {
+    const next = parseBrief(sample);
+    const results = validateBrief(next, { demoDate: DEMO_DATE });
+    if (results.some((c) => c.status === "fail")) return recordBlocked(next, results);
+    select(queueBrief(next, results));
+  }
+
   return (
-    <>
-      <section className="ops-hero">
+    <div className="desk">
+      <header className="desk-tools">
         <div>
-          <p className="ops-eyebrow">
-            <ShieldCheck size={14} />
-            Shared inbox · briefs to review
-          </p>
-          <h1>From brief to booking</h1>
-          <p className="ops-lede">
-            Catch missing details, draft a follow-up email and turn an advertising brief into a
-            booking plan.
-          </p>
-          <div className="ops-actions">
-            <Link className="ops-btn" to="/" search={{ workspace: "check" }}>
-              <FileSearch size={18} />
-              Check a brief
-            </Link>
-            <Link className="ops-btn secondary" to="/" search={{ workspace: "prepare" }}>
-              <CalendarPlus size={18} />
-              Prepare a booking
-            </Link>
-          </div>
+          <p className="desk-label">Ad operations · Synthetic data</p>
+          <h1>Booking desk</h1>
         </div>
-      </section>
-      <div className="ops-heading">
-        <h2>Campaign demo</h2>
-        <span>Synthetic data</span>
-        <Link to="/intake">
-          <Play size={14} fill="currentColor" />
-          Explore automation
-        </Link>
-      </div>
-      <div className="ops-layout">
-        <section className="ops-card">
-          <div className="ops-row">
-            <div className="ops-client">
-              <span>F&amp;F</span>
-              <div>
-                <h3>{brief.campaign}</h3>
-                <p>
-                  {brief.client} · {booking.id}
-                </p>
-              </div>
-            </div>
+        <div className="ops-actions">
+          <Link className="ops-btn secondary" to="/" search={{ workspace: "check" }}>
+            <FileSearch size={16} /> Check a brief
+          </Link>
+          <Link className="ops-btn" to="/" search={{ workspace: "prepare" }}>
+            <CalendarPlus size={16} /> Prepare a booking
+          </Link>
+        </div>
+      </header>
+      <div className="desk-split">
+        <aside aria-label="Demo bookings">
+          <h2><Inbox size={17} /> Campaign inbox</h2>
+          {!extra && (
+            <button className="desk-add" onClick={receive}>
+              <Plus size={16} /> Receive sample brief
+            </button>
+          )}
+          {[pending, closed].map((group, i) => (
+            <section key={i}>
+              <h3 className="desk-label">{i ? "Reviewed" : "Needs review"} · {group.length}</h3>
+              {!group.length && <p className="desk-empty">{i ? "Decisions appear here." : "All caught up."}</p>}
+              {group.map((item) => (
+                <button className="desk-ticket" key={item.id} aria-pressed={id === item.id}
+                  onClick={() => select(item.id)}>
+                  <small>{item.id} · {item.status === "pending" ? item.receivedAt : item.status}</small>
+                  <strong>{item.brief.campaign}</strong>
+                  {item.brief.client}
+                </button>
+              ))}
+            </section>
+          ))}
+          <Link className="desk-guide" to="/intake"><Play size={14} /> Explore automation</Link>
+        </aside>
+        <article aria-label="Selected booking">
+          <div className="desk-line" aria-live="polite">
+            <span className="desk-label">{id} · {brief.client}</span>
             <StatusBadge status={status} />
           </div>
-          <div className="ops-details">
-            <span>
-              <CalendarDays />
-              {formatDate(brief.startDate)} – {formatDate(brief.endDate)}
-            </span>
-            <span>
-              <Globe2 />
-              {brief.market}
-            </span>
-          </div>
-          <dl className="ops-metrics">
+          <h2>{brief.campaign}</h2>
+          <p>{brief.market} · {formatDate(brief.startDate)} – {formatDate(brief.endDate)}</p>
+          <div className="desk-route" key={id + status + replay}>
             {[
-              ["Total budget", money(total)],
-              ["Booked impressions", impressions.toLocaleString("en-US")],
-              ["Placements", brief.placements.length],
-            ].map(([label, val]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{val}</dd>
+              ["Received", booking.receivedAt],
+              ["Extracted", brief.placements.length + " placements"],
+              ["Validated", passed + "/" + checks.length + " passed"],
+              [status === "pending" ? "Human review" : status === "approved" ? "Approved" : "Rejected",
+                booking.decidedAt ?? "Waiting for you"],
+            ].map(([label, detail], i) => (
+              <div key={label} className={i === 3 ? status : ""}>
+                <strong>{label}</strong>{detail}
               </div>
             ))}
-          </dl>
-          <div className="ops-row">
-            <h4>Budget allocation</h4>
-            <span className="ops-match">
-              <Check size={14} />
-              Fully allocated
-            </span>
           </div>
-          <div className="ops-bar-chart" aria-hidden="true">
-            {brief.placements.map((p) => (
-              <i key={p.name} style={{ flex: p.budget ?? 0 }} />
+          <div className="desk-line">
+            <button className="desk-replay" onClick={() => repeat(replay + 1)}>
+              <RotateCcw size={14} /> Replay steps
+            </button>
+            <button className="ops-btn" onClick={() => open(id)}>
+              {status === "pending" ? "Review booking" : "View decision"} <ArrowRight size={16} />
+            </button>
+          </div>
+          <div className="desk-line desk-budget">
+            <div>
+              <h3>Placement plan</h3>
+              <small>{impressions === null ? "Impressions incomplete" : impressions.toLocaleString("en-US") + " booked impressions"}</small>
+            </div>
+            <strong>{money(total)}</strong>
+          </div>
+          <div className="desk-plan" key={id}>
+            {brief.placements.map((p, index) => (
+              <div key={index}>
+                <div><strong>{p.name}</strong><small>{p.format}</small></div>
+                <span>{p.impressions?.toLocaleString("en-US") ?? "—"}<small>Impressions</small></span>
+                <span>{money(p.budget)}<small>{total ? ((p.budget ?? 0) * 100 / total).toFixed(1) + "%" : "—"}</small></span>
+                <i aria-hidden="true" style={{ width: Math.min(100, total ? (p.budget ?? 0) * 100 / total : 0) + "%" }} />
+              </div>
             ))}
           </div>
-          <ul className="ops-breakdown">
-            {brief.placements.map((p) => (
-              <li key={p.name}>
-                <i />
-                {p.name}
-                <strong>{money(p.budget)}</strong>
-                <span>{total ? Math.round(((p.budget ?? 0) / total) * 100) : 0}%</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="ops-card ops-progress">
-          <h3>Booking progress</h3>
-          <ol>
-            {stages.map(([label, caption], i) => {
-              const Icon =
-                i < 3 || status === "approved" ? Check : status === "pending" ? Clock3 : X;
-              return (
-                <li key={label} className={i === 3 ? status : ""}>
-                  <span>
-                    <Icon size={16} strokeWidth={2.6} />
-                  </span>
-                  <div>
-                    <h4>{label}</h4>
-                    <p>{caption}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <button className="ops-btn" onClick={() => setOpen(state.epoch)}>
-            {status === "pending" ? "Review booking" : "View decision"}
-            <ArrowRight size={17} />
-          </button>
-        </section>
+          <p>{Math.abs(total - allocated) < 0.005 ? "Budget fully allocated" : "Budget difference: " + money(total - allocated)}</p>
+        </article>
       </div>
       <div className="ops-heading">
         <h2>Recent activity</h2>
-        <Link to="/activity">
-          View all
-          <ChevronRight size={16} />
-        </Link>
+        <Link to="/activity">View all <ArrowRight size={15} /></Link>
       </div>
       <div className="ops-card ops-history">
         <ActivityList entries={state.activity.slice(0, 3)} />
       </div>
-      <BookingDrawer
-        bookingId={openedEpoch === state.epoch ? booking.id : null}
-        onClose={() => setOpen(null)}
-      />
-    </>
+      <BookingDrawer bookingId={opened} onClose={() => open(null)} />
+    </div>
   );
 }
