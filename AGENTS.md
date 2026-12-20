@@ -35,6 +35,7 @@ use the editor.
 - Keep campaign data in memory. Never add a submission endpoint, webhook URL, spreadsheet link, credential or integration call to the public application. The owner operates n8n separately.
 - No `Math.random`/`Date.now` in demo data: IDs and timestamps come from the reducer's counters and the fixed `DEMO_DATE`. Why: SSR-safe and deterministic.
 - Status and accent colors use the tokens in `src/styles.css` (`brand*`, `warning*`, `danger-soft`). Why: one palette.
+- Visual style is a ticket queue / shared inbox: neutral greys, one helpdesk blue, Inter, 4–6px radii, no gradients, illustrations or drop shadows (overrides at the end of `src/styles.css`).
 - Root tokens are the dark ink theme; light surfaces add the `paper` class (in `src/styles.css`), which rescopes the same tokens. Why: no per-component light/dark colour classes.
 - Workflow motion uses the `signal-sweep`, `node-react` and `approval-pulse` utilities, which only animate under `prefers-reduced-motion: no-preference`. Why: one place to keep motion accessible.
 - The guided intake form (`brief-form.ts`) never talks to the server in its own shape: `serializeBrief` turns it into the labeled brief text that `parseBrief` and the n8n workflow read, and its Ad format and Size dropdowns come from `FORMAT_FAMILIES` and `sizesFor`. Placement lines carry explicit `Format:`, `Size:`, `Budget:` and optional `Booked impressions:` labels; `parseBrief` keeps accepting the older unlabeled placement line for pasted briefs. Why: one webhook contract and one source of validation rules.
