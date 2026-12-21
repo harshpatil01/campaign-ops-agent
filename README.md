@@ -6,7 +6,13 @@ A personal, AI-assisted advertising operations prototype. Check a brief for miss
 
 All included examples use synthetic data. No employer or client data is used, no business deployment is claimed, and nothing launches a campaign on a real advertising platform.
 
-## Try the private workspace
+## What should hold up a booking?
+
+Open the sample brief and check the dates, creative duration and placement totals. A €1,000 allocation gap should prompt a clarification before anyone approves the booking. The draft email is available for human review.
+
+[![Campaign Ops Agent booking desk with a fictional incoming brief](https://harshpatil01.github.io/harshpatil01/views/ops.jpg)](https://campaign-ops-agent.lovable.app)
+
+## Try the workspace
 
 - **Check a brief** (`/?workspace=check`). Choose **Try incomplete brief** to see a reversed flight, an unsupported video duration and a €1,000 allocation gap. Edit the clarification email before copying it. The app never sends email.
 - **Prepare a booking** (`/?workspace=prepare`). Enter one campaign using the guided form. Check the suggested campaign name, review creative requirements and download a draft CSV with one row per placement. CPM is the placement budget divided by booked impressions, multiplied by 1,000.
