@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarPlus, FileSearch, Inbox, Play, Plus, RotateCcw } from "lucide-react";
+import { ArrowRight, Check, Clock3, X, CalendarPlus, FileSearch, Inbox, Play, Plus, RotateCcw } from "lucide-react";
 import { PrivateReview } from "@/components/ops/private-review";
 import { ActivityList } from "@/components/ops/activity-list";
 import { BookingDrawer } from "@/components/ops/booking-drawer";
-import { StatusBadge } from "@/components/ops/status";
 import { DEMO_DATE, formatDate, formatMoney, parseBrief, validateBrief } from "@/features/campaign-ops/brief";
 import { useDemo } from "@/features/campaign-ops/store";
 
@@ -79,7 +78,7 @@ function Desk() {
     <div className="desk">
       <header className="desk-tools">
         <div>
-          <p className="desk-label">Ad operations · Synthetic data</p>
+          <p className="desk-label">Ad operations  /  Synthetic data</p>
           <h1>Booking desk</h1>
         </div>
         <div className="ops-actions">
@@ -118,7 +117,9 @@ function Desk() {
         <article aria-label="Selected booking">
           <div className="desk-line" aria-live="polite">
             <span className="desk-label">{id} · {brief.client}</span>
-            <StatusBadge status={status} />
+            <span className={"desk-status " + status}>
+              {status === "pending" ? "Awaiting review" : status === "approved" ? "Approved" : "Rejected"}
+            </span>
           </div>
           <h2>{brief.campaign}</h2>
           <p>{brief.market} · {formatDate(brief.startDate)} – {formatDate(brief.endDate)}</p>
@@ -128,9 +129,13 @@ function Desk() {
               ["Extracted", brief.placements.length + " placements"],
               ["Validated", passed + "/" + checks.length + " passed"],
               [status === "pending" ? "Human review" : status === "approved" ? "Approved" : "Rejected",
-                booking.decidedAt ?? "Waiting for you"],
+                booking.decidedAt ?? "Decision required"],
             ].map(([label, detail], i) => (
               <div key={label} className={i === 3 ? status : ""}>
+                <span aria-hidden="true">
+                  {i < 3 || status === "approved" ? <Check size={14} /> :
+                    status === "pending" ? <Clock3 size={14} /> : <X size={14} />}
+                </span>
                 <strong>{label}</strong>{detail}
               </div>
             ))}
@@ -150,17 +155,27 @@ function Desk() {
             </div>
             <strong>{money(total)}</strong>
           </div>
-          <div className="desk-plan" key={id}>
+          <div className="desk-allocation" key={id} aria-hidden="true">
             {brief.placements.map((p, index) => (
-              <div key={index}>
-                <div><strong>{p.name}</strong><small>{p.format}</small></div>
-                <span>{p.impressions?.toLocaleString("en-US") ?? "—"}<small>Impressions</small></span>
-                <span>{money(p.budget)}<small>{total ? ((p.budget ?? 0) * 100 / total).toFixed(1) + "%" : "—"}</small></span>
-                <i aria-hidden="true" style={{ width: Math.min(100, total ? (p.budget ?? 0) * 100 / total : 0) + "%" }} />
-              </div>
+              <i key={index} style={{ flexGrow: Math.max(0, p.budget ?? 0) }} />
             ))}
           </div>
-          <p>{Math.abs(total - allocated) < 0.005 ? "Budget fully allocated" : "Budget difference: " + money(total - allocated)}</p>
+          <table className="desk-plan" aria-label="Placement allocation">
+            <thead>
+              <tr><th>Placement</th><th>Impressions</th><th>Budget</th><th>Share</th></tr>
+            </thead>
+            <tbody>
+              {brief.placements.map((p, index) => (
+                <tr key={index}>
+                  <th scope="row"><i aria-hidden="true" />{p.name}<small>{p.format}</small></th>
+                  <td>{p.impressions?.toLocaleString("en-US") ?? "—"}</td>
+                  <td>{money(p.budget)}</td>
+                  <td>{total ? ((p.budget ?? 0) * 100 / total).toFixed(1) + "%" : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="desk-balance">{Math.abs(total - allocated) < 0.005 ? "Budget fully allocated" : "Budget difference: " + money(total - allocated)}</p>
         </article>
       </div>
       <div className="ops-heading">
