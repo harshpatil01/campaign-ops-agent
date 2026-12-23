@@ -84,12 +84,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Campaign Ops Agent" },
+      { title: "Campaign Ops Agent · Campaign Intake & Booking Automation" },
       {
         name: "description",
         content:
           "Portfolio prototype of an ad operations console: brief intake, validation and human approval, simulated with synthetic data.",
       },
+      { name: "twitter:title", content: "Campaign Ops Agent" },
       { property: "og:title", content: "Campaign Ops Agent" },
       {
         property: "og:description",

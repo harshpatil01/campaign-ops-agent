@@ -16,8 +16,9 @@ export const Route = createFileRoute("/")({
       : {},
   head: () => ({
     meta: [
-      { title: "Booking desk · Campaign Ops Agent" },
+      { title: "Campaign Ops Agent · Campaign Intake & Booking Automation" },
       { name: "description", content: description },
+      { name: "twitter:title", content: "Campaign Ops Agent" },
       { property: "og:title", content: "Campaign Ops Agent" },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },

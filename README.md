@@ -1,5 +1,7 @@
 # Campaign Ops Agent
 
+**Campaign Intake & Booking Automation**
+
 A personal, AI-assisted advertising operations prototype. Check a brief for missing instructions, draft a follow-up email and prepare a placement sheet for human review. The public demo simulates the steps before a booking is approved.
 
 - **Live app:** https://campaign-ops-agent.lovable.app
